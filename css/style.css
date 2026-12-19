@@ -1,0 +1,45 @@
+/* ===== 見た目（CSS） =====
+   画面全体・ボタン・会話ウィンドウ・タイトル画面などの見た目。
+   ゲーム画面の中（町や人の絵）は js/draw.js で描いている。 */
+
+/* --- 全体 --- */
+:root{color-scheme:light dark;--ink:#3a2a1c;--paper:#fbf4e4;--accent:#c0453a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b3a2a;font-family:"Zen Maru Gothic",system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* --- ゲーム画面とボタン --- */
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+#act{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom));width:80px;height:80px;border-radius:50%;border:3px solid #fff8;background:#c0453acc;color:#fff;font:700 18px "Zen Maru Gothic",sans-serif;box-shadow:0 4px 12px #0005}
+#act:active{transform:scale(.94)}
+#act:disabled{background:#6b5a4acc;opacity:.6}
+.tbtn{position:fixed;top:max(14px,env(safe-area-inset-top));padding:8px 14px;border-radius:20px;border:2px solid #6b4a2e;background:#fbf4e4e8;color:var(--ink);font:700 14px "Zen Maru Gothic",sans-serif;min-height:40px}
+.tbtn:active{transform:scale(.95)}
+#tb{right:max(16px,env(safe-area-inset-right))}
+#snd{right:max(140px,calc(env(safe-area-inset-right) + 124px))}
+#bag{left:max(14px,env(safe-area-inset-left));top:max(58px,calc(env(safe-area-inset-top) + 44px));display:none}
+
+/* --- 会話ウィンドウ --- */
+#dlg{position:fixed;left:12px;right:max(130px,calc(env(safe-area-inset-right) + 120px));bottom:max(12px,env(safe-area-inset-bottom));max-width:620px;margin:auto;background:var(--paper);border:3px solid #6b4a2e;border-radius:14px;padding:12px 18px 22px;box-shadow:0 6px 20px #0006;display:none;font-size:17px;line-height:1.65;min-height:104px}
+#dn{display:inline-block;background:#6b4a2e;color:#fbf4e4;padding:2px 12px;border-radius:8px;font-size:14px;margin-bottom:4px}
+#dn small{font-size:11px;opacity:.75;margin-left:8px;font-weight:500}
+#dt.nar{color:#6b5a4a}
+#dlg i{position:absolute;right:16px;bottom:6px;font-style:normal;font-size:13px;opacity:.6}
+
+/* --- 場所の表示・お知らせ・暗転 --- */
+#hud{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));background:#fbf4e4e0;border:2px solid #6b4a2e;border-radius:10px;padding:4px 12px;font-size:14px;font-weight:700}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#1f2a4ae6;color:#e8eeff;border:2px solid #9fb4e8;border-radius:12px;padding:8px 18px;font-size:16px;font-weight:700;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+#fade{position:fixed;inset:0;background:#120e0a;color:#fbf4e4;display:flex;align-items:center;justify-content:center;font-size:22px;letter-spacing:.2em;opacity:0;pointer-events:none;transition:opacity .5s}
+
+/* --- タイトル画面 --- */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#f6d79acc,#e9a86fcc);text-align:center;padding:20px}
+#title h1{margin:0;font-size:44px;line-height:1.05;color:#4a2c18;letter-spacing:.08em}
+#title p{margin:0;font-size:15px;max-width:34em}
+#title small{font-size:13px;opacity:.75}
+#start{margin-top:6px;padding:12px 40px;border-radius:30px;border:0;background:#c0453a;color:#fff;font:700 18px "Zen Maru Gothic",sans-serif;box-shadow:0 4px 0 #7d2a22}
+#reset{display:none;padding:6px 16px;border-radius:20px;border:2px solid #6b4a2e;background:#fbf4e4;color:var(--ink);font:700 13px "Zen Maru Gothic",sans-serif}
+
+/* --- 縦向きのときの「横にしてね」画面 --- */
+#rot{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#2b3a2a;color:#fbf4e4;text-align:center;padding:24px;font-size:18px;z-index:9}
+#rot svg{width:90px;height:90px}
+@media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}

@@ -1,0 +1,42 @@
+// ===== 音 =====
+// 効果音（SFX）と、昼の水車・夜の水音の環境音。音のファイルは使わず、その場で音を作っている。
+
+let AC=null,amb=null,dripT=0;
+function audioInit(){
+  if(AC)return;
+  try{AC=new(window.AudioContext||window.webkitAudioContext)();
+    const len=AC.sampleRate*2,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const src=AC.createBufferSource();src.buffer=b;src.loop=true;
+    const f=AC.createBiquadFilter(),gn=AC.createGain();gn.gain.value=0;
+    src.connect(f);f.connect(gn);gn.connect(AC.destination);src.start();amb={f,gn,mode:''};
+  }catch(e){AC=null}
+}
+function tone(freq,t0,dur,vol,type='sine',f2){
+  if(!AC||!soundOn)return;const o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime+t0;
+  o.type=type;o.frequency.setValueAtTime(freq,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+0.03);gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+dur+0.05);
+}
+// 効果音。sfx('名前') で鳴らす
+const SFX={
+  reveal:()=>{tone(880,0,0.6,0.06);tone(1320,0.08,0.7,0.04)},
+  stretch:()=>tone(170,0,0.7,0.07,'triangle',560), // 袖が伸びる
+  grip:()=>{tone(523,0,1.2,0.07);tone(784,0.02,1.3,0.05);tone(1046,0.05,1.4,0.03)}, // 握り返す
+  join:()=>[523,659,784,1046].forEach((f,i)=>tone(f,i*0.12,0.5,0.06)),
+  splash:()=>tone(300,0,0.35,0.05,'sine',90),
+};
+function sfx(k){if(AC&&soundOn)SFX[k]()}
+// 環境音（毎フレーム呼ばれる）
+function ambient(dt){
+  if(!amb)return;let v=0,mode='';
+  if(phase===0){ // 昼は水車の音
+    const d=Math.hypot(P.x-8.5,P.y-24.5);mode='wheel';
+    v=Math.max(0,1-d/10)*0.14*(0.5+0.5*Math.abs(Math.sin(wheelA*4)));
+  }else if(phase===2){ // 夜は近い水音
+    const d=Math.abs(P.y-20.9);mode='water';v=Math.max(0,1-d/7)*0.09;
+    dripT-=dt;if(dripT<0&&d<4){dripT=0.6+Math.random()*1.4;tone(700+Math.random()*500,0,0.12,0.025*(1-d/4)+0.005,'sine',300)}
+  }
+  if(mode!==amb.mode){amb.mode=mode;if(mode==='wheel'){amb.f.type='lowpass';amb.f.frequency.value=320}else if(mode==='water'){amb.f.type='bandpass';amb.f.frequency.value=1100;amb.f.Q.value=0.6}}
+  amb.gn.gain.setTargetAtTime(soundOn?v:0,AC.currentTime,0.08);
+}
