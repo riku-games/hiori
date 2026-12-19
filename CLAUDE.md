@@ -30,6 +30,17 @@
 | `js/draw.js` | 描画：地面・建物・人・明かりなどの絵（建物の種類ごとの関数と `DRAW`、1フレームを描く `render`） |
 | `js/save.js` | セーブと起動：保存する中身、`start`、タイトル画面のボタン。**いちばん最後に読みこむ** |
 
+### ホーム画面用の設定ファイル
+
+| ファイル | 中身 |
+|---|---|
+| `manifest.json` | ホーム画面に追加したときの名前（ヒオリ）、全画面・横向きの指定、背景色とテーマ色（タイトル画面の色 `#f6d79a`）、アイコン（192・512px）。Android や PC の Chrome などが読む |
+| `index.html` の head | iPhone 用の設定。`apple-mobile-web-app-capable`（全画面で開く）、`apple-mobile-web-app-status-bar-style`、`apple-mobile-web-app-title`、`apple-touch-icon`（180px のアイコン）、`theme-color`。viewport の `viewport-fit=cover` は画面の端（ノッチの裏）まで使うための指定 |
+| `icons/icon-180.png` ほか | ホーム画面のアイコン（仮）。180 は iPhone 用、192・512 は manifest 用 |
+| `tools/make-icons.ps1` | アイコンを作り直すスクリプト（Windows に入っている機能だけで描く）。hiori フォルダで `powershell -ExecutionPolicy Bypass -File tools\make-icons.ps1` |
+
+- iPhone の横向きでは、ノッチとホームバーの分だけボタンや文字を内側に置く必要がある。`css/style.css` の `--sl` `--sr` `--st` `--sb`（安全な範囲までの距離）を使い、`max(ふだんの余白, calc(var(--sr) + すき間))` のように書く。画面に固定で置く部品を足すときも同じようにする。
+
 ## よくある足し方
 
 - **セリフを足す・直す** → `js/story-lines.js`。書き方は「名前|表情|本文」か「名前|本文」、名前が空ならト書き、`／` で改行、`@名前` で演出。名前を `NERIO` にすると、弟子と話す前は「染め物職人」、話したあとは「ネリオ」と表示される。
@@ -51,6 +62,14 @@
 - 「はじめからやり直す」を押すと、localStorage の保存も最初の状態で上書きされる（音のオン・オフは残る）。
 - localStorage はブラウザごとの保存なので、別のブラウザや別の端末には引きつがれない。ダブルクリックで開いた場合、Chrome などではパソコンの中のファイル（`file://`）すべてで同じ保存場所を共有するため、名前を `hiori-town-save-…` にして他とぶつからないようにしている。
 - `#bag`（持ち物）や `#reset`（はじめからやり直す）は CSS で最初は隠してあるので、出すときは `style.display='block'` にする（`''` だと CSS の「隠す」が残って出てこない）。
+
+## 公開（GitHub Pages）
+
+- 公開URL：**https://riku-games.github.io/hiori/**
+- GitHub のリポジトリ：https://github.com/riku-games/hiori （`main` ブランチのルートを GitHub Pages で公開）
+- **更新するには、変更をコミットして `git push` するだけ**。数分で公開URLに反映される（反映の様子は GitHub の Actions タブで見られる）。
+- 公開ページでも、ダブルクリックで開いたときと同じく localStorage にセーブされる。ただし保存場所は別なので、PC で遊んだ続きは公開ページには引きつがれない。
+- iPhone では Safari で公開URLを開き、共有ボタン →「ホーム画面に追加」で全画面で遊べる。
 
 ## 確認のしかた
 
