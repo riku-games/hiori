@@ -109,18 +109,27 @@ const faceTo=(n,x,y)=>{n.face=Math.abs(n.x-x)>Math.abs(n.y-y)?(n.x>x?3:1):(n.y>y
 function action(){
   if(!started||switching)return;
   if(dlgOpen){nextDlg();return}
-  if(!near||performance.now()-dlgClosedAt<400||revealT>=0)return;
+  if(!near||performance.now()-dlgClosedAt<700||revealT>=0)return;
   if(near.t==='n'){const n=near.o;faceTo(n,P.x,P.y);const [s,e]=talkSeq(n.id);run(s,e)}
   else if(near.t==='a'){faceTo(AI,P.x,P.y);if(!F.s7)run(S7);else run(S7_RE)}
   else{const r=objSeq(near.o);if(r)run(r[0],r[1])}
 }
 
 // ===== 当たり判定 =====
+// 足もと4隅のうち、地形（solid・マップの外）に埋まっている数
+function solidHits(x,y){
+  let c=0;
+  for(const [px,py] of [[x-0.28,y-0.2],[x+0.28,y-0.2],[x-0.28,y+0.12],[x+0.28,y+0.12]]){
+    const tx=Math.floor(px),ty=Math.floor(py);if(tx<0||ty<0||tx>=W||ty>=H||solid[ty*W+tx])c++}
+  return c;
+}
+// 今の位置(P)とくらべる：すでに重なっているときは、抜け出す・離れる移動を通す
 function blocked(x,y){
-  const pts=[[x-0.28,y-0.2],[x+0.28,y-0.2],[x-0.28,y+0.12],[x+0.28,y+0.12]];
-  for(const [px,py] of pts){const tx=Math.floor(px),ty=Math.floor(py);if(tx<0||ty<0||tx>=W||ty>=H||solid[ty*W+tx])return true}
-  for(const n of N)if(Math.hypot(n.x-x,n.y-y)<0.62)return true;
-  if(aideHere()&&Math.hypot(AI.x-x,AI.y-y)<0.62)return true;
+  const h=solidHits(x,y),h0=solidHits(P.x,P.y);
+  if(h&&(!h0||h>h0))return true; // 地形：今埋まっていなければ当たり、埋まっていればもっと深く入るときだけ当たり
+  const hit=(ox,oy)=>{const d=Math.hypot(ox-x,oy-y);return d<0.62&&d<Math.hypot(ox-P.x,oy-P.y)};
+  for(const n of N)if(hit(n.x,n.y))return true; // 町の人：0.62未満で、今より近づくときだけ当たり
+  if(aideHere()&&hit(AI.x,AI.y))return true;
   return false;
 }
 

@@ -25,7 +25,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #bag{left:max(14px,calc(var(--sl) + 8px));top:max(58px,calc(var(--st) + 52px));display:none}
 
 /* --- 会話ウィンドウ --- */
-#dlg{position:fixed;left:max(12px,calc(var(--sl) + 8px));right:max(130px,calc(var(--sr) + 128px));bottom:max(12px,calc(var(--sb) + 4px));max-width:620px;margin:auto;background:var(--paper);border:3px solid #6b4a2e;border-radius:14px;padding:12px 18px 22px;box-shadow:0 6px 20px #0006;display:none;font-size:17px;line-height:1.65;min-height:104px}
+#dlg{position:fixed;left:max(12px,calc(var(--sl) + 8px));right:max(12px,calc(var(--sr) + 8px));bottom:max(12px,calc(var(--sb) + 4px));margin:auto;background:var(--paper);border:3px solid #6b4a2e;border-radius:14px;padding:12px 18px 22px;box-shadow:0 6px 20px #0006;display:none;font-size:17px;line-height:1.65;min-height:104px}
 #dn{display:inline-block;background:#6b4a2e;color:#fbf4e4;padding:2px 12px;border-radius:8px;font-size:14px;margin-bottom:4px}
 #dn small{font-size:11px;opacity:.75;margin-left:8px;font-weight:500}
 #dt.nar{color:#6b5a4a}
