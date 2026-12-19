@@ -66,7 +66,7 @@ function objSeq(o){
 // 台本の「@名前」の行で呼ばれる。終わったら done() を呼ぶと、次のセリフに進む
 const FX={
   vanish:done=>{AI.temp=0;burst(AI.x,21,14,'170,210,255');sfx('splash');setTimeout(()=>{F.s3=1;chk();done()},900)},
-  towel:done=>{bag.style.display='';showToast('古い手ぬぐいを手に入れた');setTimeout(done,700)},
+  towel:done=>{bag.style.display='block';showToast('古い手ぬぐいを手に入れた');setTimeout(done,700)},
   grab:done=>{GR.on=1;GR.t=0;GR.held=0;GR.done=done;GR.sx=P.x;GR.sy=P.y;sfx('stretch')},
   join:done=>{F.s7=1;showToast('アイデが仲間になった！');sfx('join');burst(AI.x,AI.y-0.5,30,'255,230,170');setTimeout(done,1400)},
 };

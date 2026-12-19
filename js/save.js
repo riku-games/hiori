@@ -3,12 +3,26 @@
 // タイトル画面の「はじめる」「はじめからやり直す」ボタン。
 // このファイルはいちばん最後に読みこむ（ほかのファイルを全部使うため）。
 //
-// ※ セーブは window.claude.hot（Claude のアーティファクトで公開したときの仕組み）を使っている。
-//    index.html をダブルクリックで開いたときは使えないので、毎回はじめからになる。
+// セーブ先は2種類：
+//  ・window.claude.hot があるとき（Claude のアーティファクトで開いたとき）→ そちらに任せる
+//  ・無いとき（index.html をダブルクリックで開いた・Webに公開した）→ ブラウザの localStorage に保存する
+//    2秒ごと、ページを閉じるとき、別のタブに切りかえたときに保存する
 
 const hot=window.claude?.hot;
 // セーブする中身：主人公の位置と向き、時間帯、フラグ、音のオン・オフ
-hot?.snapshot(()=>({px:P.x,py:P.y,dir:P.dir,phase,F,soundOn}));
+const snap=()=>({px:P.x,py:P.y,dir:P.dir,phase,F,soundOn});
+hot?.snapshot(snap);
+
+// ----- localStorage への保存と読みこみ -----
+// SAVE_KEY は保存の名前。セーブの中身の形を大きく変えたときは v1 → v2 のように変えると、古いセーブを読まなくなる
+const SAVE_KEY='hiori-town-save-v1';
+function saveLocal(){
+  if(hot)return; // hot があるときは使わない
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(snap()))}catch(e){} // 保存できないブラウザでも止まらないように
+}
+function loadLocal(){
+  try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));return d&&typeof d==='object'?d:{}}catch(e){return{}}
+}
 
 const resetBtn=document.getElementById('reset');
 // セーブの中身 d を読みこんで、ゲームを動かしはじめる
@@ -18,12 +32,20 @@ function start(d){
   if(typeof d.phase==='number')setPhase(d.phase%3);else setPhase(0);
   if(d.soundOn===false||d.soundOn===0){soundOn=0;snd.textContent='音 オフ'}
   if(typeof d.px==='number'&&!blocked(d.px,d.py)){P.x=d.px;P.y=d.py;P.dir=d.dir|0}
-  if(F.s4)bag.style.display='';
-  if(F.boy||F.deshi||F.kami)resetBtn.style.display='';
+  // CSS で最初は隠してあるので、出すときは '' ではなく 'block' にする
+  if(F.s4)bag.style.display='block';
+  if(F.boy||F.deshi||F.kami)resetBtn.style.display='block';
   requestAnimationFrame(frame);
 }
 document.getElementById('start').addEventListener('click',()=>{started=1;audioInit();AC?.resume?.();document.getElementById('title').style.display='none'});
-resetBtn.addEventListener('click',()=>{F=F0();setPhase(0);P.x=18.5;P.y=18.2;P.dir=2;bag.style.display='none';AI.a=0;AI.temp=0;resetBtn.style.display='none';showToast('はじめからになった')});
+resetBtn.addEventListener('click',()=>{F=F0();setPhase(0);P.x=18.5;P.y=18.2;P.dir=2;bag.style.display='none';AI.a=0;AI.temp=0;resetBtn.style.display='none';showToast('はじめからになった');saveLocal()});
 
 // 起動
-hot?.ready?hot.ready(start):start(hot?.data??{});
+if(hot?.ready)hot.ready(start);
+else if(hot)start(hot.data??{});
+else{
+  start(loadLocal());
+  setInterval(saveLocal,2000);
+  addEventListener('pagehide',saveLocal);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveLocal()});
+}
