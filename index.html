@@ -15,8 +15,8 @@
 <meta name="theme-color" content="#f6d79a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/battle.css">
+<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/battle.css?v=1">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -44,15 +44,16 @@
   <div>スマホを横にしてね</div>
 </div>
 <!-- 読みこむ順番が大事：あとのファイルは、前のファイルで作ったものを使う -->
-<script src="js/town.js"></script>        <!-- 町のデータ（地図・建物・人の位置） -->
-<script src="js/story-lines.js"></script> <!-- 台本（セリフ） -->
-<script src="js/story-flags.js"></script> <!-- フラグと話の進み方・演出 -->
-<script src="js/game.js"></script>        <!-- ゲームの動き（操作・会話・移動・紙の星） -->
-<script src="js/sound.js"></script>       <!-- 音 -->
-<script src="js/draw.js"></script>        <!-- 描画 -->
-<script src="js/chase.js"></script>       <!-- 夜の町でアイデを追いかける場面 -->
-<script src="js/battle-data.js"></script> <!-- バトル試作のデータ（技・仲間・敵・倍率） -->
-<script src="js/battle.js"></script>      <!-- バトル試作の動き -->
-<script src="js/save.js"></script>        <!-- セーブと起動（いちばん最後） -->
+<!-- ?v=の番号は、公開ページで新旧のファイルが混ざらないようにするため。CSS か JS を変えて push するときは、上の CSS も合わせて全部同じ番号に1つ増やす -->
+<script src="js/town.js?v=1"></script>        <!-- 町のデータ（地図・建物・人の位置） -->
+<script src="js/story-lines.js?v=1"></script> <!-- 台本（セリフ） -->
+<script src="js/story-flags.js?v=1"></script> <!-- フラグと話の進み方・演出 -->
+<script src="js/game.js?v=1"></script>        <!-- ゲームの動き（操作・会話・移動・紙の星） -->
+<script src="js/sound.js?v=1"></script>       <!-- 音 -->
+<script src="js/draw.js?v=1"></script>        <!-- 描画 -->
+<script src="js/chase.js?v=1"></script>       <!-- 夜の町でアイデを追いかける場面 -->
+<script src="js/battle-data.js?v=1"></script> <!-- バトル試作のデータ（技・仲間・敵・倍率） -->
+<script src="js/battle.js?v=1"></script>      <!-- バトル試作の動き -->
+<script src="js/save.js?v=1"></script>        <!-- セーブと起動（いちばん最後） -->
 </body>
 </html>

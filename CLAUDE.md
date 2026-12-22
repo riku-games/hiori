@@ -149,6 +149,7 @@
 - 公開URL：**https://riku-games.github.io/hiori/**
 - GitHub のリポジトリ：https://github.com/riku-games/hiori （`main` ブランチのルートを GitHub Pages で公開）
 - **更新するには、変更をコミットして `git push` するだけ**。数分で公開URLに反映される（反映の様子は GitHub の Actions タブで見られる）。
+- **CSS か JS を変えたら、push の前に `index.html` の `?v=` の番号を1つ増やす。** CSS と JS の読みこみ全部を同じ番号にそろえる（新しいファイルを足したときも付ける）。ブラウザは一度読んだファイルを10分ほど覚えているので、番号を変えないと新旧のファイルが混ざって動かなくなることがある。
 - 公開ページでも、ダブルクリックで開いたときと同じく localStorage にセーブされる。ただし保存場所は別なので、PC で遊んだ続きは公開ページには引きつがれない。
 - iPhone では Safari で公開URLを開き、共有ボタン →「ホーム画面に追加」で全画面で遊べる。
 
