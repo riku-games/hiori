@@ -25,6 +25,8 @@
 //  tell   予告のメッセージ（頭に敵の名前が付く）
 //  first  最初に予告するターン　every 予告してから、次に予告するまでのターン数
 //  flinchMul ためている間、ひるませる確率に掛ける倍率（1より大きいと止めやすい）
+//  flinchMax ためている間、ひるませる確率の上限。0.4なら、どんな技でも4割までしか止まらない（後ろから引き出したときも）。
+//         0なら絶対に止まらない。書かなければ上限なし。必ず止まるのは「噂の切れ端」だけにするので、新しい敵では必ず決める
 //  あとは技と同じ（name・target・power など）
 const BATTLE_DATA={
 
@@ -185,7 +187,21 @@ const BATTLE_DATA={
         {name:'かみつく',target:'enemy',power:21,weight:3},
         {name:'うなり声',target:'self',buff:{stat:'atk',mul:1.3,turns:3},weight:1},
       ],
-      big:{name:'淵の大波',target:'enemies',power:30,tell:'大きく息を吸いこんだ！',first:3,every:4,flinchMul:1}},
+      big:{name:'淵の大波',target:'enemies',power:30,tell:'大きく息を吸いこんだ！',first:3,every:4,flinchMul:1,flinchMax:0.4}},
+    // ストーリー用（アイデとの最初のバトル）。look は絵の種類で、見た目は css/battle.css の .bt-body.hand
+    uwasa:{name:'噂の切れ端',type:'カタリ',color:'#5fa8dc',look:'hand',hp:46,atk:18,def:14,spd:12,row:'front',
+      skills:[
+        {name:'つかむ',target:'enemy',power:14},
+      ],
+      // アイデの「引っぱる」は、ひるませる確率0.4。0.4×3で1をこえるので、ためている間は必ず止まる
+      big:{name:'引きずり込む',target:'enemy',power:45,tell:'水の中で力をためている！',first:2,every:3,flinchMul:3}},
+  },
+
+  // ----- ストーリーのバトル（だれとだれが戦うか） -----
+  // 技はそれぞれ最初の4つで固定。道具・控え・入れ替えは出ない。始め方は js/story-flags.js の aideBattle が見本。
+  // 敵は名前だけ書くか、{id:名前, 変えたいところ} と書く（big:null で大技なし）
+  stories:{
+    aide:{allies:['aide'],enemies:['uwasa',{id:'uwasa',row:'back',big:null}]},
   },
 
   // ----- 戦う相手の組み合わせ（1〜3体）。いちばん上が最初に選ばれている -----

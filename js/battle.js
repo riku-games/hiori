@@ -1,7 +1,8 @@
 // ===== バトル試作の動き =====
 // 技選び → 指示（しなければ「おまかせ」）→ 素早さ順の行動 → 勝ち負け までの流れと画面。
 // 数値や名前は js/battle-data.js、見た目は css/battle.css。
-// 町の探索とはつながっておらず、セーブもしない。
+// 始め方は2つ：タイトルの「バトル試作」（Battle.show）と、ストーリーから呼ぶ Battle.story（ファイルの最後のほう）。
+// セーブはしない（ストーリーの進み具合は、呼んだ側の js/story-flags.js が覚える）。
 // 中の名前がほかのファイルとぶつからないよう、全体を (()=>{ … })() で包んである（外から見えるのは Battle だけ）。
 
 const Battle=(()=>{
@@ -28,6 +29,8 @@ let auto=0;              // オート：1の間は「すすむ」を押さなく
 let targeting=null;      // 相手を選んでいるとき {list, pick}
 let session=0;           // 戦闘を抜けたら番号が変わり、前の戦闘の続きが動かなくなる
 let ui={};
+let story=null;          // ストーリーから始めた戦闘なら、Battle.story に渡された中身。バトル試作のときは null
+let tip=null,bigTipped=0; // 操作の案内：いま出しているもの {text, skill}／大技の案内をもう出したか
 
 const alive=u=>u.hp>0;
 const front=()=>allies.slice(0,R.frontCount);
@@ -90,9 +93,10 @@ function typeBadge(t){return el('bt-type '+(t==='カタリ'?'ka':'na'),t,'span')
 // ===== 戦闘のはじまり =====
 function makeUnit(d,side,name){
   const u={d,side,name:name||d.name,type:d.type,maxhp:d.hp,hp:d.hp,gauge:0,buffs:[],guard:null,taunt:0,flinch:0,noFlinch:0,charge:0,nextBig:d.big?d.big.first:0,row:d.row||'front',cmd:null};
-  if(side==='ally')u.skills=picks[d.id].map(i=>d.skills[i]);else u.skills=d.skills;
+  // 仲間の技：ストーリーでは最初の4つで固定（バトル試作で選んだ技は関係ない）
+  if(side==='enemy')u.skills=d.skills;else u.skills=story?d.skills.slice(0,R.pickCount):picks[d.id].map(i=>d.skills[i]);
   const c=u.el=el('bt-unit '+side,null,'button');c.type='button';c.style.setProperty('--c',d.color);
-  u.body=el('bt-body');u.st=el('bt-st');u.hpBar=el('bt-hp');u.hpBar.append(el(''));u.hpNum=el('bt-hpn');
+  u.body=el('bt-body'+(d.look?' '+d.look:''));u.st=el('bt-st');u.hpBar=el('bt-hp');u.hpBar.append(el(''));u.hpNum=el('bt-hpn');
   const nm=el('bt-name');nm.append(el('',u.name,'span'),typeBadge(d.type));
   c.append(u.st,u.body,nm,u.hpBar,u.hpNum);
   if(side==='ally'){u.gBar=el('bt-ga');u.gBar.append(el(''));u.tag=el('bt-tag');c.append(u.gBar,u.tag)}
@@ -103,13 +107,13 @@ function makeUnit(d,side,name){
   return u;
 }
 function startBattle(){
-  session++;hurry=null;targeting=null;turn=0;phase='';auto=0;
-  allies=D.allies.map(d=>makeUnit(d,'ally'));
+  session++;hurry=null;targeting=null;turn=0;phase='';auto=0;tip=null;bigTipped=0;
+  allies=(story?story.allies.map(id=>D.allies.find(d=>d.id===id)):D.allies).map(d=>makeUnit(d,'ally'));
   // 同じ敵が2体以上いるときは A・B… を付ける
-  const ids=D.encounters[encounter].enemies;
-  enemies=ids.map((id,i)=>{const same=ids.filter(x=>x===id).length>1;
-    return makeUnit(D.enemies[id],'enemy',same?D.enemies[id].name+'ABC'[ids.slice(0,i).filter(x=>x===id).length]:null)});
-  items=D.items.map(d=>({d,left:d.count}));
+  const foes=(story||D.encounters[encounter]).enemies.map(x=>typeof x==='string'?{id:x}:x),ids=foes.map(x=>x.id);
+  enemies=foes.map((x,i)=>{const id=x.id,d={...D.enemies[id],...x},same=ids.filter(y=>y===id).length>1;
+    return makeUnit(d,'enemy',same?d.name+'ABC'[ids.slice(0,i).filter(y=>y===id).length]:null)});
+  items=story?[]:D.items.map(d=>({d,left:d.count}));
   root.replaceChildren();root.className='bt-fight';
   ui={turn:el('bt-turn'),msg:el('bt-msg'),front:el('bt-front'),bench:el('bt-bench'),foe:el('bt-foe'),panel:el('bt-panel')};
   ui.msg.setAttribute('aria-live','polite');
@@ -123,7 +127,7 @@ function startBattle(){
 function quitButton(){
   let sure=0;
   const b=btn('bt-small','やめる','',()=>{
-    if(sure)return close();
+    if(sure)return leave('quit');
     sure=1;b.firstChild.textContent='本当に？';setTimeout(()=>{sure=0;b.firstChild.textContent='やめる'},2500)});
   return b;
 }
@@ -132,6 +136,7 @@ function quitButton(){
 function layout(){
   ui.front.replaceChildren(...front().map(u=>u.el));
   ui.bench.replaceChildren(el('bt-bl','控え'),...bench().map(u=>u.el));
+  ui.bench.style.display=bench().length?'':'none'; // 控えがいない戦闘では欄ごと出さない
   // 敵は左が前、右が後ろ
   ui.foe.replaceChildren(...enemies.filter(e=>e.row==='front').concat(enemies.filter(e=>e.row==='back')).map(e=>e.el));
 }
@@ -144,6 +149,7 @@ function refresh(actor){
     c.toggle('low',u.hp<u.maxhp*0.3);c.toggle('dead',!alive(u));c.toggle('actor',u===actor);c.toggle('back',u.row==='back');
     c.toggle('can',!!targeting&&targeting.list.includes(u));
     c.toggle('charge',!!u.charge);
+    c.toggle('bt-hint',!!(tip&&tip.skill)&&phase==='command'&&u.side==='ally'&&alive(u)&&!u.cmd&&u.skills.some(s=>s.name===tip.skill));
     if(u.gBar){
       const isFront=alive(u)&&front().includes(u);
       u.gBar.firstChild.style.width=u.gauge/D.gauge.max*100+'%';c.toggle('full',isFront&&u.gauge>=D.gauge.max);
@@ -166,7 +172,17 @@ function shake(u){u.el.classList.remove('hit');void u.el.offsetWidth;u.el.classL
 function nextTurn(){
   phase='';turn++;itemUsed=0;allies.forEach(u=>u.cmd=null);
   ui.turn.textContent=turn+'ターン目';
+  setTip();
   fillFront();
+}
+// 操作の案内（ストーリーの戦闘で guide を渡されたときだけ）。1ターン目と、敵が初めて大技をためたときに1回ずつ
+function setTip(){
+  tip=null;const g=story&&story.guide;if(!g)return;
+  if(turn===1&&g.start)tip={text:g.start};
+  else if(!bigTipped&&g.big&&liveEnemies().some(e=>e.charge)){
+    bigTipped=1;tip={text:g.big,skill:g.skill};
+    if(auto)setAuto(0); // オートのまま通りすぎて、案内を見のがさないように
+  }
 }
 // 前の仲間が倒れていて、控えに元気な仲間がいれば、代わりを選ぶ（行動は使わない）
 function fillFront(){
@@ -194,7 +210,13 @@ function command(){
   const big=liveEnemies().find(e=>e.charge);
   say(big?`${big.name}が大技をためている！`:'仲間をタップすると指示できる');
   const row=el('bt-row bt-main');
-  row.append(btn('bt-go','すすむ',liveFront().some(u=>u.cmd)?'指示していない仲間は おまかせ':'みんな おまかせ',resolve),itemButton());
+  const some=liveFront().some(u=>u.cmd),one=allies.length===1; // one：仲間が1人だけの戦闘
+  const go=btn('bt-go','すすむ',one?(some?'指示した技を使う':'おまかせ'):some?'指示していない仲間は おまかせ':'みんな おまかせ',resolve);
+  if(tip&&!(tip.skill&&some)){
+    const g=el('bt-guide');tip.text.split('／').forEach(t=>g.append(el('',t)));row.append(g);
+    if(!tip.skill)go.classList.add('bt-hint');
+  }
+  row.append(go);if(!story)row.append(itemButton());
   panel('指示はこのターンだけ',row);
 }
 // 仲間1人への指示を選ぶ
@@ -202,13 +224,13 @@ function orderFor(u){
   targeting=null;refresh(u);
   say(`${u.name}はどうする？`);
   const skills=el('bt-grid'),side=el('bt-grid');
-  u.skills.forEach(s=>skills.append(btn('bt-skill'+(u.cmd&&u.cmd.skill===s?' on':''),s.name,s.desc,()=>pickSkill(u,s,false))));
+  u.skills.forEach(s=>skills.append(btn('bt-skill'+(u.cmd&&u.cmd.skill===s?' on':'')+(tip&&tip.skill===s.name?' bt-hint':''),s.name,s.desc,()=>pickSkill(u,s,false))));
   const full=u.gauge>=D.gauge.max;
   side.append(
     btn('bt-ult'+(full?' ready':''),'必殺技',full?u.d.ult.name:`ゲージ ${u.gauge}/${D.gauge.max}`,full?()=>pickSkill(u,u.d.ult,true):null),
-    btn('bt-swap','入れ替え','控えと交代',swapList(u).length?()=>pickSwap(u):null),
+    ...(story?[]:[btn('bt-swap','入れ替え','控えと交代',swapList(u).length?()=>pickSwap(u):null)]),
     btn('bt-auto1','おまかせ',u.cmd?'指示をやめる':'今はおまかせ',u.cmd?()=>setCmd(u,null):null),
-    btn('bt-back','もどる','そのまま',command));
+    btn('bt-back'+(story?' bt-wide':''),'もどる','そのまま',command));
   const row=el('bt-row');row.append(skills,side);
   panel(`${u.name}への指示`+(u.cmd?`（今は ${u.cmd.label}）`:''),row);
 }
@@ -234,7 +256,8 @@ function pickSwap(u){chooseTarget(`${u.name}と入れ替わるのは？`,swapLis
 function chooseTarget(title,list,pick,cancel,note){
   targeting={list,pick:t=>{targeting=null;pick(t)}};refresh();
   const row=el('bt-row bt-targets');
-  list.forEach(t=>{const b=btn('bt-target',t.name,note?note(t):`${t.type}　HP ${t.hp}/${t.maxhp}`,()=>targeting.pick(t));b.style.setProperty('--c',t.d.color);row.append(b)});
+  list.forEach(t=>{const b=btn('bt-target',t.name,note?note(t):`${t.type}　HP ${t.hp}/${t.maxhp}`,()=>targeting.pick(t));b.style.setProperty('--c',t.d.color);
+    if(tip&&tip.skill&&t.charge)b.classList.add('bt-hint');row.append(b)});
   if(cancel)row.append(btn('bt-back','やめる','えらび直す',()=>{targeting=null;cancel()}));
   panel(title,row);
 }
@@ -316,7 +339,7 @@ function scoreSkill(u,s,l){
 }
 
 async function resolve(){
-  phase='run';targeting=null;refresh();skipNote();
+  phase='run';targeting=null;tip=null;refresh();skipNote();
   // このターンに動く予定。同じ素早さのときは tie（くじ）で決める
   let acts=liveFront().map(u=>({u,tie:Math.random()}));
   // 大技をためている敵は、最後の1回が大技になる（big は素早さに関係なく、ターンのいちばん最後）
@@ -411,7 +434,8 @@ function hitOne(u,x,s,mul){
     // 引き出し・ひるみ
     let fl=s.flinch||0;
     if(s.pull&&x.row==='back'){x.row='front';fl=s.flinchPulled??fl;layout()}
-    if(x.charge)fl*=x.d.big.flinchMul||1;
+    // 大技をためている間：倍率を掛けてから、上限（flinchMax）でおさえる。引き出したときの「必ずひるむ」にも効く
+    if(x.charge)fl=Math.min(fl*(x.d.big.flinchMul??1),x.d.big.flinchMax??1);
     if(!x.noFlinch&&!x.flinch&&Math.random()<fl){
       x.flinch=1;setTimeout(()=>pop(x,'ひるんだ','miss'),250);
       if(x.charge){x.charge=0;x.stopped=1} // ためていた大技は中止
@@ -463,13 +487,32 @@ function finish(win){
   if(win)[523,659,784,1046].forEach((f,i)=>tone(f,i*0.12,0.5,0.06));else tone(300,0,0.9,0.06,'triangle',110);
   ui.panel.replaceChildren();
   const box=el('bt-result '+(win?'win':'lose')),row=el('bt-row');
-  row.append(btn('bt-go','もう一度戦う','',startBattle),btn('bt-totitle','タイトルに戻る','',close));
+  if(story){
+    if(win&&story.onWin)story.onWin(); // 勝ったことは、ボタンを押す前に伝える（ここで閉じられても残るように）
+    row.append(btn('bt-go','町にもどる','',()=>leave(win?'win':'lose')));
+  }else row.append(btn('bt-go','もう一度戦う','',startBattle),btn('bt-totitle','タイトルに戻る','',close));
   box.append(el('bt-rt',win?'勝ち！':'負け…'),el('bt-rs',`${turn}ターン`),row);root.append(box);
 }
 
 // ===== 開く・閉じる =====
-function show(){open=1;audioInit();AC?.resume?.();root.style.display='flex';showSelect()}
-function close(){open=0;session++;phase='';auto=0;hurry=null;targeting=null;stopBar=null;root.style.display='none';root.replaceChildren()}
+function openRoot(){open=1;audioInit();AC?.resume?.();root.style.display='flex'}
+function show(){story=null;openRoot();showSelect()}
+function close(){open=0;session++;phase='';auto=0;hurry=null;targeting=null;stopBar=null;tip=null;root.style.display='none';root.replaceChildren()}
+// 画面を閉じて、ストーリーの戦闘なら結果を呼んだ側に伝える
+function leave(result){const s=story;close();story=null;if(s&&s.onEnd)s.onEnd(result)}
+
+// ストーリーから戦闘を始める。技選びの画面は出さず、道具・控え・入れ替えもなし。
+//  allies 仲間の id の配列（js/battle-data.js の allies。3人まで）
+//  enemies 敵の配列（書き方は js/battle-data.js の stories）
+//  guide  操作の案内 {start, big, skill}（なくてもよい。書き方は js/story-lines.js の S8_GUIDE）
+//  onWin  勝った瞬間にすること（なくてもよい）
+//  onEnd  画面が閉じたあとにすること。'win' 勝ち／'lose' 負け／'quit' やめた のどれかが渡される
+// 町から呼ぶときは、町の動きも止めるために js/game.js の storyBattle を使う
+let openedAt=0,pressed=1;
+function startStory(opt){story=opt;openedAt=performance.now();pressed=0;openRoot();startBattle()}
+// 会話を進めるタップの続きで「すすむ」が押されないように、始まって0.35秒たってから押しはじめたタップだけ受け取る
+root.addEventListener('pointerdown',()=>{if(performance.now()-openedAt>350)pressed=1},true);
+addEventListener('click',e=>{if(open&&!pressed&&e.detail){e.stopImmediatePropagation();e.preventDefault()}},true);
 document.getElementById('battleStart').addEventListener('click',show);
 // バトル中のキー操作が、町のほう（js/game.js）に伝わらないようにする
 addEventListener('keydown',e=>{
@@ -477,5 +520,5 @@ addEventListener('keydown',e=>{
   if(stopBar&&(e.key===' '||e.key==='Enter')){e.preventDefault();stopBar()}
 },true);
 
-return{show,close};
+return{show,close,story:startStory};
 })();

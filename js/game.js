@@ -121,6 +121,14 @@ function showChoices(line,list,quit,pick){
   dlg.classList.add('ask');showLine(line);
 }
 
+// ----- 町からバトルを始める -----
+// opt は js/battle.js の Battle.story に渡すもの。バトルの間は会話中（dlgOpen=1）と演出中（fxRun=1）の扱いにして、
+// 歩く・紙の星・時間・会話・メモが動かないようにする。終わったら元に戻してから opt.onEnd を呼ぶ
+function storyBattle(opt){
+  dlgOpen=1;fxRun=1;act.style.display='none';joy.on=0;joy.dx=joy.dy=0;
+  Battle.story({...opt,onEnd:r=>{fxRun=0;closeDlg();if(opt.onEnd)opt.onEnd(r)}});
+}
+
 // ===== 話す・調べる =====
 let near=null;
 const aideHere=()=>phase===2&&F.s6;
@@ -139,7 +147,7 @@ function action(){
   if(dlgOpen){nextDlg();return}
   if(!near||performance.now()-dlgClosedAt<700||revealT>=0)return;
   if(near.t==='n'){const n=near.o;faceTo(n,P.x,P.y);const [s,e]=talkSeq(n.id);run(s,e)}
-  else if(near.t==='a'){faceTo(AI,P.x,P.y);if(!F.s7)run(S7);else run(S7_RE)}
+  else if(near.t==='a'){faceTo(AI,P.x,P.y);const [s,e]=aideSeq();run(s,e)}
   else{const r=objSeq(near.o);if(r)run(r[0],r[1])}
 }
 

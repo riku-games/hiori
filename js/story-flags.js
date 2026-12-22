@@ -5,8 +5,8 @@
 // ===== 調査の進み具合（台本 claude/aide-event-script.md のフラグ） =====
 // 0 はまだ、1 は済んだ。boy:少年と話した deshi:弟子と話した kami:紙すき職人と話した
 // q1：ネリオへの突きつけの1問目が済んだ（2問目が済むと s5 に進む）
-// s2〜s7：台本の段階2〜7が済んだ　ua/ub：次の行き先のお知らせを出した
-const F0=()=>({boy:0,deshi:0,kami:0,s2:0,s3:0,s4:0,q1:0,s5:0,s6:0,s7:0,ua:0,ub:0});
+// s2〜s7：台本の段階2〜7が済んだ　s8：アイデとの最初のバトルに勝った　ua/ub：次の行き先のお知らせを出した
+const F0=()=>({boy:0,deshi:0,kami:0,s2:0,s3:0,s4:0,q1:0,s5:0,s6:0,s7:0,s8:0,ua:0,ub:0});
 let F=F0();
 const nerioName=()=>F.deshi?'ネリオ':'染め物職人';
 
@@ -41,10 +41,29 @@ function askClue(i){
   });
 }
 
+// ===== アイデとの最初のバトル =====
+// 夜の水車でアイデに話しかけたとき：[セリフ, 話し終わったときにすること] を返す
+// 仲間になったら（S7）、そのまま S8 → バトルへ続く。途中でやめたときは、次に話しかけると S8 から始まる
+function aideSeq(){
+  if(!F.s7)return[S7,()=>run(S8,aideBattle)];
+  if(!F.s8)return[S8,aideBattle];
+  return[S7_RE];
+}
+// 勝ったら S8_WIN、負けたら「もう一回」か「あとで」を選ぶ。「やめる」で抜けたときは、そのまま町に戻る
+function aideBattle(){
+  storyBattle({...BATTLE_DATA.stories.aide,guide:S8_GUIDE,
+    onWin:()=>{F.s8=1},
+    onEnd:r=>{
+      if(r==='win')run(S8_WIN);
+      else if(r==='lose')run(S8_LOSE.slice(0,-1),()=>
+        showChoices(S8_LOSE[S8_LOSE.length-1],[{id:'again',label:S8_AGAIN}],S8_LATER,aideBattle));
+    }});
+}
+
 // ===== メモ（次にやること） =====
 // 上から順に見て、最初に当てはまるものを出す。文章は js/story-lines.js の MEMO
 function memoSeq(){
-  const k=F.s7?'s7':F.s6?'s6':F.s5?'s5':F.s4?'s4':
+  const k=F.s8?'s8':F.s7?'s7':F.s6?'s6':F.s5?'s5':F.s4?'s4':
     F.s2&&F.s3?'granny':
     F.boy&&F.deshi?(F.s2?'star':'post'):
     F.boy?'deshi':'first';

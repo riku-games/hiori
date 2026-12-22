@@ -1,4 +1,4 @@
-/* ===== バトル試作の見た目 =====
+/* ===== バトルの見た目（バトル試作と、ストーリーのバトル） =====
    動きは js/battle.js、数値は js/battle-data.js。
    ここのクラス名はぜんぶ bt- で始まる（町の画面とぶつからないように）。 */
 
@@ -69,6 +69,8 @@
 .bt-tag{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:1;max-width:100%;padding:1px 7px;border-radius:9px;background:#fbf4e4e0;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
 .bt-tag:empty,.bt-bench .bt-tag{display:none}
 .bt-unit.ordered .bt-tag{background:#c0453a;color:#fff;font-size:12px}
+/* 噂の切れ端：水でできた小さな青い手（仮の絵）。敵のデータに look:'hand' と書くと出る */
+.bt-unit.enemy .bt-body.hand{flex-basis:clamp(60px,17vh,120px);border:0;border-radius:50%;box-shadow:none;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='88' rx='40' ry='9' fill='%233f7fb5' opacity='.45'/%3E%3Cellipse cx='50' cy='87' rx='27' ry='5.5' fill='none' stroke='%23e4f5ff' stroke-width='2' opacity='.8'/%3E%3Cg stroke='%232f6fa8' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M42 85V58M58 85V58M37 56 32 32M46 52 45 23M55 52 58 24M63 56 69 34M38 68 23 54' stroke-width='15'/%3E%3Cpath d='M42 85V58M58 85V58M50 85V55M37 56 32 32M46 52 45 23M55 52 58 24M63 56 69 34M38 68 23 54' stroke='%237cc4ee' stroke-width='10.5'/%3E%3Cpath d='M30 34 32 44M43 25V37M56 27 55 38M67 37 65 45M43 62V76' stroke='%23e4f5ff' stroke-width='3'/%3E%3C/g%3E%3Ccircle cx='80' cy='56' r='3.5' fill='%237cc4ee'/%3E%3Ccircle cx='15' cy='74' r='2.5' fill='%237cc4ee'/%3E%3C/svg%3E")}
 /* 大技をためている敵 */
 .bt-unit.charge{background:#c0453a55;border-color:#c0453a;animation:bt-blink .45s infinite alternate}
 .bt-unit.charge .bt-body{animation:bt-charge .45s infinite alternate}
@@ -110,6 +112,12 @@
 .bt-main .bt-item{flex:1}
 .bt-targets .bt-btn{flex:1}
 .bt-target{border-bottom:8px solid var(--c)}
+.bt-wide{grid-column:1/-1}
+/* 操作の案内（ストーリーの戦闘だけ）と、案内しているボタン・仲間の光り方 */
+.bt-guide{flex:2 0 auto;display:flex;flex-direction:column;justify-content:center;padding:2px 14px;border-radius:12px;background:#1f2a4ae0;color:#eef1ff;font-size:15px;font-weight:700;line-height:1.5;white-space:nowrap}
+#battle .bt-btn.bt-hint{border-color:#ffb300;animation:bt-guide .7s infinite alternate}
+.bt-unit.bt-hint{background:#ffe9a8a0;border-color:#c0453a;animation:bt-guide .7s infinite alternate}
+@keyframes bt-guide{from{box-shadow:0 0 2px 1px #ffd95e}to{box-shadow:0 0 12px 5px #ffc93c}}
 
 /* --- 必殺技のタイミング入力 --- */
 .bt-timing{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#1a1420d9;color:#fff}
@@ -134,6 +142,7 @@
   .bt-tab{padding:2px}.bt-tab .bt-bn{font-size:13px}
   .bt-panel{height:124px}.bt-bd{font-size:10px}.bt-panel .bt-btn{min-height:44px;padding:2px 4px}
   .bt-field{gap:8px}
+  .bt-guide{padding:2px 8px;font-size:13px}
 }
 
 /* --- 背の低い画面（Safari のバーが出ている横画面など）では、札が名前にかぶらないように詰める --- */
