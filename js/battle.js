@@ -26,6 +26,7 @@ let allies=[],enemies=[]; // allies は前の3体→控えの順。入れ替え�
 let items=[],itemUsed=0,turn=0;
 let phase='';            // 'command' 指示を出せるとき／'run' 行動中／'' それ以外（控えを選ぶ、道具を使っている間など）
 let auto=0;              // オート：1の間は、選ばなくても全員おまかせで続く
+let review=0;            // このターンに「おまかせ」を押したか。1なら、動きはじめる前に確認の画面を出す
 let targeting=null;      // 相手を選んでいるとき {list, pick}
 let session=0;           // 戦闘を抜けたら番号が変わり、前の戦闘の続きが動かなくなる
 let ui={};
@@ -172,7 +173,7 @@ function shake(u){u.el.classList.remove('hit');void u.el.offsetWidth;u.el.classL
 // ===== 行動を選ぶ =====
 function nextTurn(){
   if(!auto)guardTap();
-  phase='';turn++;itemUsed=0;allies.forEach(u=>u.cmd=null);
+  phase='';review=0;turn++;itemUsed=0;allies.forEach(u=>u.cmd=null);
   ui.turn.textContent=turn+'ターン目';
   setTip();
   fillFront();
@@ -206,11 +207,23 @@ function setAuto(on){
 function skipNote(stopping){
   ui.panel.replaceChildren(el('bt-ptitle bt-skip',auto?'オート中：タップすると、このターンの終わりで止まる':stopping?'このターンの終わりで止まります（タップで早送り）':'タップで早送り'));
 }
-// まだ選んでいない仲間の番にする。全員選び終わったら、そのまま行動が始まる
+// まだ選んでいない仲間の番にする。全員選び終わったら行動が始まる（「おまかせ」を使ったターンは、その前に確認）
 function command(){
   phase='command';targeting=null;
   const u=liveFront().find(u=>!u.cmd);
-  if(u)orderFor(u);else resolve();
+  if(u)orderFor(u);else if(review)confirmOrders();else resolve();
+}
+// 「おまかせ」のあとの確認。仲間を選ぶと選び直せて、「すすむ」で行動が始まる
+function confirmOrders(){
+  refresh();
+  const team=liveFront(),big=liveEnemies().find(e=>e.charge);
+  if(tip&&tip.skill&&!team.some(u=>u.cmd.label===tip.skill))sayTip();
+  else say(big?`${big.name}が大技をためている！`:'これでいい？');
+  const row=el('bt-row bt-targets');
+  team.forEach(u=>{const b=btn('bt-target',u.name,u.cmd.label,()=>orderFor(u));b.style.setProperty('--c',u.d.color);row.append(b)});
+  if(!story)row.append(itemButton());
+  row.append(btn('bt-go bt-start','すすむ','これで戦う',resolve));
+  panel('変えたい仲間をタップすると選び直せる',row);
 }
 // 仲間1人の行動を選ぶ。選び終わった仲間も、カードをタップするか「もどる」で選び直せる
 function orderFor(u){
@@ -223,9 +236,13 @@ function orderFor(u){
   side.append(
     btn('bt-ult'+(full?' ready':''),'必殺技',full?u.d.ult.name:`ゲージ ${u.gauge}/${D.gauge.max}`,full?()=>pickSkill(u,u.d.ult,true):null),
     ...(story?[]:[btn('bt-swap','入れ替え','控えと交代',swapList(u).length?()=>pickSwap(u):null),itemButton()]),
-    ...(allies.length>1?[btn('bt-back','もどる','前の仲間へ',i?()=>orderFor(team[i-1]):null)]:[]));
-  // 「おまかせ」はいつも右の端
-  const row=el('bt-row');row.append(skills,side,btn('bt-omakase','おまかせ','自分で戦う',()=>setCmd(u,{kind:'auto',label:'おまかせ'})));
+    ...(review?[btn('bt-back','もどる','変えない',command)]
+      :allies.length>1?[btn('bt-back','もどる','前の仲間へ',i?()=>orderFor(team[i-1]):null)]:[]));
+  // 「おまかせ」はいつも右の端。この仲間と、まだ選んでいない仲間をまとめて任せて、確認の画面に進む。
+  // 「すすむ」が同じ場所に出るので、続けて押されないように guardTap をはさむ
+  const rest=team.filter(x=>x===u||!x.cmd);
+  const row=el('bt-row');row.append(skills,side,btn('bt-omakase','おまかせ',rest.length<2?'自分で戦う':rest.length===team.length?'みんな':`残り${rest.length}人`,
+    ()=>{rest.forEach(x=>x.cmd={kind:'auto',label:'おまかせ'});review=1;guardTap();command()}));
   panel(`${u.name}の行動を選ぶ`+(team.length>1?`（${i+1}/${team.length}）`:'')+(u.cmd?`　今は ${u.cmd.label}`:''),row);
 }
 function itemButton(){

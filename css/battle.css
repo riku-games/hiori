@@ -111,6 +111,7 @@
 /* 技の右：必殺技・入れ替え・道具・もどる。ストーリー（few）は1列。その右の端が「おまかせ」 */
 .bt-side{flex:1 1 30%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px}
 .bt-side.few{flex-basis:14%;grid-template:none;grid-auto-rows:1fr}
+#battle .bt-start{flex:0 0 24%}
 #battle .bt-omakase{flex:0 0 15%;padding:4px 2px;background:#6b4a2e;color:#fbf4e4}
 .bt-targets .bt-btn{flex:1}
 .bt-target{border-bottom:8px solid var(--c)}
