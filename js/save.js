@@ -38,7 +38,7 @@ function start(d){
   requestAnimationFrame(frame);
 }
 document.getElementById('start').addEventListener('click',()=>{started=1;audioInit();AC?.resume?.();document.getElementById('title').style.display='none'});
-resetBtn.addEventListener('click',()=>{F=F0();setPhase(0);P.x=18.5;P.y=18.2;P.dir=2;bag.style.display='none';AI.a=0;AI.temp=0;resetBtn.style.display='none';showToast('はじめからになった');saveLocal()});
+resetBtn.addEventListener('click',()=>{F=F0();askMiss.fill(0);setPhase(0);P.x=18.5;P.y=18.2;P.dir=2;bag.style.display='none';AI.a=0;AI.temp=0;resetBtn.style.display='none';showToast('はじめからになった');saveLocal()});
 
 // 起動
 if(hot?.ready)hot.ready(start);

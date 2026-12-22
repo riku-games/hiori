@@ -34,10 +34,21 @@ function askClue(i){
   showChoices(q.say[q.say.length-1],CLUES.filter(c=>!c.need||F[c.need]),ASK_QUIT,id=>{
     if(id!==q.ans){
       askMiss[i]++;
-      run(askMiss[i]%2?q.ng[id]:q.ng[id].concat(q.hint),()=>askClue(i)); // 2回外すごとにヒント
+      const h=q.hint[Math.min(askMiss[i],q.hint.length)-1]; // 外すたびにヒント。最後の段階まで行ったら、同じものを出し続ける
+      run(q.ng[id].concat(h),()=>askClue(i));
     }else if(i===0)run(q.ok,()=>{F.q1=1;const [s,e]=askSeq(1);run(s,e)});
     else run(S5,()=>{F.s5=1;setTimeout(()=>showToast('昼にすると、何かが変わっているかも'),300)});
   });
+}
+
+// ===== メモ（次にやること） =====
+// 上から順に見て、最初に当てはまるものを出す。文章は js/story-lines.js の MEMO
+function memoSeq(){
+  const k=F.s7?'s7':F.s6?'s6':F.s5?'s5':F.s4?'s4':
+    F.s2&&F.s3?'granny':
+    F.boy&&F.deshi?(F.s2?'star':'post'):
+    F.boy?'deshi':'first';
+  return[MEMO[k]];
 }
 
 // 町の人に話しかけたとき：[セリフ, 話し終わったときにすること] を返す
@@ -51,7 +62,7 @@ function talkSeq(id){
     if(!F.boy)return[BOY1,()=>{F.boy=1;chk()}];return[BOY_RE];
   case 'granny':if(F.s6)return[GRANNY_END];
     if(F.s4)return[S4_RE];
-    if(F.s2&&F.s3)return[S4,()=>{F.s4=1}];return[GRANNY0];
+    if(F.s2&&F.s3)return[S4,()=>{F.s4=1;setTimeout(()=>showToast('夜、ネリオに会いに行ってみよう'),300)}];return[GRANNY0];
   case 'kami':if(!day)return[KAMI_N];
     if(F.s6)return[KAMI_END];
     if(!F.kami)return[KAMI1,()=>{F.kami=1}];return[KAMI_RE];

@@ -22,7 +22,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .tbtn:active{transform:scale(.95)}
 #tb{right:max(16px,calc(var(--sr) + 8px))}
 #snd{right:max(140px,calc(var(--sr) + 132px))}
-#bag{left:max(14px,calc(var(--sl) + 8px));top:max(58px,calc(var(--st) + 52px));display:none}
+/* 左上の2段目：左が「メモ」（いつも出る）、その右が「持ち物」（手ぬぐいをもらうと出る） */
+#memo{left:max(14px,calc(var(--sl) + 8px));top:max(58px,calc(var(--st) + 52px));width:64px;padding:8px 0}
+#bag{left:max(86px,calc(var(--sl) + 80px));top:max(58px,calc(var(--st) + 52px));display:none}
 
 /* --- 会話ウィンドウ --- */
 #dlg{position:fixed;left:max(12px,calc(var(--sl) + 8px));right:max(12px,calc(var(--sr) + 8px));bottom:max(12px,calc(var(--sb) + 4px));margin:auto;background:var(--paper);border:3px solid #6b4a2e;border-radius:14px;padding:12px 18px 22px;box-shadow:0 6px 20px #0006;display:none;font-size:17px;line-height:1.65;min-height:104px}

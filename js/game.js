@@ -20,7 +20,7 @@ const GR={on:0,t:0,done:null,held:0,sx:0,sy:0};
 let soundOn=1;
 
 // ===== 画面上のボタン・時間の切りかえ・お知らせ =====
-const tb=document.getElementById('tb'),hud=document.getElementById('hud'),fade=document.getElementById('fade'),bag=document.getElementById('bag'),snd=document.getElementById('snd');
+const tb=document.getElementById('tb'),hud=document.getElementById('hud'),fade=document.getElementById('fade'),bag=document.getElementById('bag'),snd=document.getElementById('snd'),memoBtn=document.getElementById('memo');
 function setPhase(p){phase=p;N=p===0?ND:NN;tb.textContent=PH[p].next;placeNPCs()}
 let switching=0;
 function advance(){
@@ -33,6 +33,8 @@ const toast=document.getElementById('toast');let toastT=0;
 function showToast(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>toast.style.opacity=0,2600)}
 snd.addEventListener('click',()=>{soundOn=!soundOn;snd.textContent=soundOn?'音 オン':'音 オフ'});
 bag.addEventListener('click',()=>{if(!dlgOpen&&started)run(TOWEL_INFO)});
+// メモ：紙の星が飛んでいく間と、水路の子が見つかって話しはじめるまでは開かない（S3 の会話が始まらなくなるのを防ぐ）
+memoBtn.addEventListener('click',()=>{if(!dlgOpen&&started&&!switching&&ST.st!==1&&!AI.temp)run(memoSeq())});
 
 // ===== 紙の星 =====
 function throwStar(dx,dy){
