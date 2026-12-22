@@ -121,11 +121,14 @@ function showChoices(line,list,quit,pick){
   dlg.classList.add('ask');showLine(line);
 }
 
+// 会話中（dlgOpen=1）と演出中（fxRun=1）の扱いにして、歩く・紙の星・時間・会話・メモが動かないようにする。
+// 終わったら fxRun=0 にして、run() で会話を始めるか closeDlg() で町に戻す
+function lockTown(){dlgOpen=1;fxRun=1;act.style.display='none';joy.on=0;joy.dx=joy.dy=0}
+
 // ----- 町からバトルを始める -----
-// opt は js/battle.js の Battle.story に渡すもの。バトルの間は会話中（dlgOpen=1）と演出中（fxRun=1）の扱いにして、
-// 歩く・紙の星・時間・会話・メモが動かないようにする。終わったら元に戻してから opt.onEnd を呼ぶ
+// opt は js/battle.js の Battle.story に渡すもの。バトルの間は町を止め、終わったら元に戻してから opt.onEnd を呼ぶ
 function storyBattle(opt){
-  dlgOpen=1;fxRun=1;act.style.display='none';joy.on=0;joy.dx=joy.dy=0;
+  lockTown();
   Battle.story({...opt,onEnd:r=>{fxRun=0;closeDlg();if(opt.onEnd)opt.onEnd(r)}});
 }
 
@@ -198,6 +201,7 @@ function frame(ts){
   if(ST.st===1||ST.st===2){ST.t+=dt;ST.trail.push([ST.x,ST.y]);if(ST.trail.length>8)ST.trail.shift();
     if(ST.st===1){ST.x+=ST.vx*dt;ST.y+=ST.vy*dt;ST.vx*=0.985;ST.vy*=0.985;
       if(canReveal()&&Math.hypot(ST.x-AI.x,ST.y-(AI.y-0.4))<1.1)reveal();
+      else if(chaseHit(ST.x,ST.y))chaseFound(); // 追いかけの場面（js/chase.js）
       else if(ST.t>0.42)ST.st=2}
     else{const dx=P.x-ST.x,dy=P.y-0.45-ST.y,l=Math.hypot(dx,dy),v=13*dt;if(l<v+0.1){ST.st=0;ST.trail=[]}else{ST.x+=dx/l*v;ST.y+=dy/l*v}}}
   if(ST.st===3){ST.t+=dt;ST.y-=dt*0.3;if(ST.t>1.1){ST.st=2;ST.t=0}}
@@ -215,6 +219,7 @@ function frame(ts){
     AI.arm=GR.t<0.7?GR.t/0.7*0.45:GR.t<1.9?0.45:Math.max(0,0.45-(GR.t-1.9)*0.7);
     if(!GR.held&&GR.t>0.8){GR.held=1;sfx('grip');burst(AI.x,AI.y+0.4,16,'255,225,170')}
     if(GR.t>2.7){GR.on=0;GR.held=0;AI.arm=0;const d=GR.done;GR.done=null;d&&d()}}
+  chaseUpdate(dt); // 夜の追いかけの場面（js/chase.js）
   // 近くの人・物と、画面左上の場所の表示
   near=dlgOpen?null:findNear();
   act.disabled=!near;act.textContent=near&&near.t==='o'?'調べる':'話す';

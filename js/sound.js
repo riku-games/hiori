@@ -24,6 +24,8 @@ const SFX={
   stretch:()=>tone(170,0,0.7,0.07,'triangle',560), // 袖が伸びる
   grip:()=>{tone(523,0,1.2,0.07);tone(784,0.02,1.3,0.05);tone(1046,0.05,1.4,0.03)}, // 握り返す
   join:()=>[523,659,784,1046].forEach((f,i)=>tone(f,i*0.12,0.5,0.06)),
+  sleeve:()=>tone(262,0,1.8,0.05,'sine',392), // 袖がゆっくり、やさしく伸びる
+  mew:()=>{tone(820,0,0.16,0.035,'triangle',980);tone(980,0.14,0.3,0.035,'triangle',620)}, // 子ねこの声
   splash:()=>tone(300,0,0.35,0.05,'sine',90),
 };
 function sfx(k){if(AC&&soundOn)SFX[k]()}

@@ -200,7 +200,7 @@ function hints(){
     for(let i=0;i<2;i++){const r=(time*0.5+i*0.5)%1;cx.strokeStyle=`rgba(190,220,255,${0.55*(1-r)})`;cx.lineWidth=1.5;cx.beginPath();cx.ellipse(rx,ry,4+r*16,2+r*6,0,0,7);cx.stroke()}
     const steps=[[8.3,22.1],[8.8,22.35],[8.35,22.6],[8.85,22.85]];
     steps.forEach(([sx,sy],i)=>{const a=0.18+0.14*Math.sin(time*1.5-i*0.8);cx.fillStyle=`rgba(40,70,120,${Math.max(0.05,a)})`;cx.beginPath();cx.ellipse(sx*T,sy*T,3,4.5,0.2,0,7);cx.fill()});
-  }else if(F.s3&&!F.s6){
+  }else if(F.s3&&!F.s6&&!chaseOn()){
     // 消えたあとも、波紋だけがうっすら残る
     const r=(time*0.35)%1;cx.strokeStyle=`rgba(190,220,255,${0.3*(1-r)})`;cx.lineWidth=1.2;cx.beginPath();cx.ellipse(rx,ry,4+r*12,2+r*4,0,0,7);cx.stroke();
   }
@@ -252,7 +252,9 @@ function bubble(x,y){
 function render(dt){
   // カメラ：主人公を真ん中に、町の外は映さない
   const sc=S*dpr,viewW=vw/S,viewH=vh/S;
-  let camX=P.x*T-viewW/2,camY=P.y*T-viewH/2;
+  // （追いかけの会話の間だけ、アイデのほうへ寄せる。js/chase.js の chaseCam）
+  const cam=chaseCam();
+  let camX=cam.x*T-viewW/2,camY=cam.y*T-viewH/2;
   camX=Math.max(0,Math.min(W*T-viewW,camX));camY=Math.max(-40,Math.min(H*T-viewH,camY));
   if(W*T<viewW)camX=(W*T-viewW)/2;
   cx.setTransform(sc,0,0,sc,-camX*sc,-camY*sc);
@@ -267,12 +269,14 @@ function render(dt){
   P.face=P.dir;P.body='#3d6fa8';P.hair='#2a1f18';
   for(const n of N)L.push({y:n.y,f:()=>person(n)});
   L.push({y:P.y,f:()=>person(P,1)});
-  if(phase===2)L.push({y:AI.y,f:drawAide});
+  if(phase===2)L.push({y:AI.z||AI.y,f:drawAide});
+  chaseLayers(L);
   L.sort((a,b)=>a.y-b.y);for(const d of L)d.f();
   hints();
   lanterns();
   drawStar();drawSparks(dt);
   light(camX,camY,viewW,viewH);
+  drawPrints(); // 追いかけの足跡（js/chase.js）
   if(near&&!dlgOpen)bubble(near.x*T,near.y*T-(near.t==='o'?-30:0));
   // スマホの移動用スティック
   cx.setTransform(dpr,0,0,dpr,0,0);
