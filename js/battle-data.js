@@ -194,7 +194,7 @@ const BATTLE_DATA={
         {name:'つかむ',target:'enemy',power:14},
       ],
       // アイデの「引っぱる」は、ひるませる確率0.4。0.4×3で1をこえるので、ためている間は必ず止まる
-      big:{name:'引きずり込む',target:'enemy',power:45,tell:'水の中で力をためている！',first:2,every:3,flinchMul:3}},
+      big:{name:'引きずり込む',target:'enemy',power:45,tell:'水の中で力をためている！',first:1,every:3,flinchMul:3}},
   },
 
   // ----- ストーリーのバトル（だれとだれが戦うか） -----
