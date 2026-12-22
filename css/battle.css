@@ -1,0 +1,124 @@
+/* ===== バトル試作の見た目 =====
+   動きは js/battle.js、数値は js/battle-data.js。
+   ここのクラス名はぜんぶ bt- で始まる（町の画面とぶつからないように）。 */
+
+#battle{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;gap:6px;overflow:hidden;color-scheme:light;background:linear-gradient(#cfd9c4,#a9b894 55%,#8a9a72);
+  padding:max(8px,var(--st)) max(10px,calc(var(--sr) + 6px)) max(8px,var(--sb)) max(10px,calc(var(--sl) + 6px))}
+#battle button{font-family:inherit;color:var(--ink);touch-action:manipulation}
+
+/* --- ボタン --- */
+.bt-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:4px 8px;border:2px solid #6b4a2e;border-radius:12px;background:var(--paper);line-height:1.2;text-align:center}
+.bt-btn:active:not(:disabled){transform:scale(.96)}
+.bt-btn:disabled{opacity:.45}
+.bt-bn{font-size:16px;font-weight:700}
+.bt-bd{font-size:11px;font-weight:500}
+.bt-small{min-height:40px;padding:2px 12px;border-radius:20px;flex:none}
+.bt-small .bt-bn{font-size:13px}
+#battle .bt-btn.on{background:#6b4a2e;color:#fbf4e4}
+#battle .bt-go{background:#c0453a;border-color:#7d2a22;color:#fff}
+.bt-go .bt-bn{font-size:18px}
+.bt-item{background:#e3efe0}.bt-swap{background:#e2eaf4}.bt-back{background:#e9e2d4}
+#battle .bt-ult.ready{background:#e8b53a;border-color:#8a5a10}
+.bt-type{display:inline-block;padding:0 5px;border-radius:6px;font-size:10px;font-weight:700;line-height:15px;color:#fff}
+.bt-type.ka{background:#a8452f}.bt-type.na{background:#3f5a86}
+
+/* --- 技選び --- */
+.bt-head{display:flex;align-items:center;gap:10px;flex:none}
+.bt-h{font-size:17px;font-weight:700;flex:1}
+.bt-enc{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.bt-sbody{flex:1;min-height:0;display:flex;gap:8px}
+.bt-tabs{flex:0 0 27%;max-width:250px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);grid-auto-flow:column;gap:6px}
+.bt-tab{border-left:8px solid var(--c)}
+.bt-tab.ng .bt-bd{color:#c0453a;font-weight:700}
+#battle .bt-tab.on.ng .bt-bd{color:#ffc9b8}
+.bt-smain{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
+.bt-info{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:12px;background:#fbf4e4c0;border-radius:10px;padding:4px 10px}
+.bt-info b{font-size:15px}
+.bt-sgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:6px}
+.bt-pick.full{opacity:.6}
+.bt-sfoot{display:flex;align-items:center;gap:10px}
+.bt-note{flex:1;font-size:13px;font-weight:700}
+.bt-sfoot .bt-go{padding:4px 34px}
+
+/* --- 戦闘：上の帯 --- */
+.bt-top{display:flex;align-items:center;gap:10px;flex:none}
+.bt-turn{font-size:13px;font-weight:700;white-space:nowrap}
+.bt-msg{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;background:#1f2a4ae0;color:#eef1ff;border-radius:12px;padding:4px 12px;font-size:16px;font-weight:700}
+
+/* --- 戦闘：敵と味方 --- */
+.bt-field{flex:1;min-height:0;display:flex;gap:14px}
+.bt-left,.bt-foe{flex:1;min-height:0}
+.bt-left{display:flex;flex-direction:column;gap:4px}
+.bt-front{flex:1;min-height:0;display:flex;gap:4px}
+.bt-foe{display:flex;gap:4px;justify-content:center}
+.bt-unit{position:relative;flex:1;max-width:170px;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:2px 4px 4px;border:2px solid transparent;border-radius:12px;background:none;line-height:1.15}
+.bt-body{flex:0 1 clamp(74px,20vh,150px);min-height:20px;aspect-ratio:1;background:var(--c);border:3px solid #fff9;box-shadow:0 4px 0 #0002}
+.bt-unit.ally .bt-body{border-radius:50%}
+.bt-unit.enemy .bt-body{border-radius:12px}
+.bt-unit.back{transform:translateY(-14px) scale(.9)}
+.bt-name{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700;white-space:nowrap}
+.bt-hp,.bt-ga{width:100%;max-width:110px;height:8px;flex:none;border-radius:4px;background:#0004;overflow:hidden}
+.bt-hp div,.bt-ga div{height:100%;background:#5fa84e;transition:width .3s}
+.bt-unit.low .bt-hp div{background:#d2533f}
+.bt-ga{height:5px}.bt-ga div{background:#d9a52c}
+.bt-unit.full .bt-ga{outline:2px solid #ffe28a}
+.bt-hpn{font-size:11px;font-weight:700}
+.bt-st{min-height:14px;font-size:11px;font-weight:700;color:#3b2a5c;white-space:nowrap}
+.bt-unit.dead{opacity:.4}
+.bt-unit.dead .bt-body{filter:grayscale(1)}
+.bt-unit.actor{background:#fff6;border-color:#fff}
+.bt-unit.can{background:#ffe9a8a0;border-color:#c0453a;animation:bt-blink .9s infinite alternate}
+.bt-unit.go .bt-body{transform:translateY(-8px);transition:transform .15s}
+.bt-unit.hit .bt-body{animation:bt-hit .3s}
+@keyframes bt-blink{to{border-color:#ffe28a}}
+@keyframes bt-hit{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
+.bt-pop{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:2;font-size:19px;font-weight:700;color:#fff;white-space:nowrap;pointer-events:none;text-shadow:0 0 4px #000,0 0 4px #000,0 1px 3px #000;animation:bt-pop .9s ease-out forwards}
+.bt-pop.big{color:#ffd95e;font-size:22px}.bt-pop.heal{color:#b9f5a8}.bt-pop.miss{color:#cfd6ee}
+@keyframes bt-pop{to{margin-top:-26px;opacity:.2}}
+
+/* --- 戦闘：控え（小さい札） --- */
+.bt-bench{display:flex;align-items:center;gap:4px;flex:none}
+.bt-bl{font-size:11px;font-weight:700;flex:none}
+.bt-bench .bt-unit{flex:1;max-width:none;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:1px 4px;min-height:36px;padding:2px 4px;background:#fbf4e480}
+.bt-bench .bt-unit.can{background:#ffe9a8}
+.bt-bench .bt-body{flex:none;width:12px;min-height:0;border-width:1px;box-shadow:none}
+.bt-bench .bt-st,.bt-bench .bt-hpn{display:none}
+.bt-bench .bt-name{font-size:12px}
+.bt-bench .bt-hp,.bt-bench .bt-ga{flex:1 1 40%;height:5px}
+
+/* --- 戦闘：コマンド --- */
+.bt-panel{flex:none;height:134px;display:flex;flex-direction:column;gap:4px;background:#fbf4e4b0;border:2px solid #6b4a2e;border-radius:14px;padding:4px 8px 7px}
+.bt-ptitle{font-size:12px;font-weight:700;line-height:16px;flex:none}
+.bt-skip{margin:auto;opacity:.6;font-size:14px}
+.bt-row{flex:1;min-height:0;display:flex;gap:8px}
+.bt-grid{flex:1 1 40%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px}
+.bt-grid:first-child{flex-basis:56%}
+.bt-grid .wide{grid-column:1/-1}
+.bt-plan{flex:1 1 40%;display:flex;flex-direction:column;justify-content:center;gap:3px;font-size:14px;font-weight:700}
+.bt-targets .bt-btn{flex:1}
+.bt-target{border-bottom:8px solid var(--c)}
+
+/* --- 必殺技のタイミング入力 --- */
+.bt-timing{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#1a1420d9;color:#fff}
+.bt-tname{font-size:26px;font-weight:700;letter-spacing:.1em}
+.bt-bar{position:relative;width:min(560px,78%);height:46px;border-radius:10px}
+.bt-zone{position:absolute;top:0;bottom:0}
+.bt-mark{position:absolute;top:-8px;bottom:-8px;width:8px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #3a2a1c}
+.bt-ttext{font-size:20px;font-weight:700}
+
+/* --- 勝ち負け --- */
+.bt-result{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#1a1420c0;color:#fff}
+.bt-result.win .bt-rt{color:#ffe28a}
+.bt-rt{font-size:44px;font-weight:700;line-height:1.1}
+.bt-rs{font-size:16px}
+.bt-result .bt-row{flex:none;gap:14px;margin-top:8px}
+.bt-result .bt-btn{min-height:56px;padding:6px 26px}
+
+/* --- 小さいスマホ（iPhone SE の初代など）では文字を少し詰める --- */
+@media (max-width:640px){
+  .bt-name{font-size:11px;gap:2px}.bt-bench .bt-name{font-size:10px}
+  .bt-type{font-size:9px;padding:0 2px;line-height:13px}
+  .bt-tab{padding:2px}.bt-tab .bt-bn{font-size:13px}
+  .bt-panel{height:124px}.bt-bd{font-size:10px}.bt-panel .bt-btn{min-height:44px;padding:2px 4px}
+  .bt-field{gap:8px}
+}

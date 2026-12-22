@@ -184,7 +184,7 @@ function frame(ts){
   act.disabled=!near;act.textContent=near&&near.t==='o'?'調べる':'話す';
   const a=(P.y>20.5?'工房の通り':'広場')+'　'+PH[phase].name+(F.s7?'　仲間：アイデ':'');
   if(a!==area){area=a;hud.textContent='ヒオリの町　'+a}
-  ambient(dt);
+  if(started)ambient(dt); // 町の環境音は、町を始めてから（バトル試作では鳴らさない）
   render(dt); // 描画（js/draw.js）
   requestAnimationFrame(frame);
 }

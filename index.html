@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/battle.css">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -33,9 +34,10 @@
   <p>スマホ：左側をなぞって移動、右側をはじいて紙の星を投げる<br>右下のボタンで話す、右上のボタンで時間を進める<br>PC：矢印キーかWASDで移動、Fで投げる、スペースで話す、Tで時間を進める</p>
   <p>夜の水車のそばには、青い手が出るといううわさがある。</p>
   <small>試作4　アイデの調査（絵は仮・音が出ます）</small>
-  <button id="start">はじめる</button>
+  <div id="titleBtns"><button id="start">はじめる</button><button id="battleStart">バトル試作</button></div>
   <button id="reset">はじめからやり直す</button>
 </div>
+<div id="battle"></div> <!-- バトル試作の画面（中身は js/battle.js が作る） -->
 <div id="rot">
   <svg viewBox="0 0 100 100" fill="none" stroke="#fbf4e4" stroke-width="5" stroke-linecap="round"><rect x="30" y="12" width="40" height="70" rx="7"/><path d="M78 60a32 32 0 0 1-30 30M48 82l0 8 8 0"/></svg>
   <div>スマホを横にしてね</div>
@@ -47,6 +49,8 @@
 <script src="js/game.js"></script>        <!-- ゲームの動き（操作・会話・移動・紙の星） -->
 <script src="js/sound.js"></script>       <!-- 音 -->
 <script src="js/draw.js"></script>        <!-- 描画 -->
+<script src="js/battle-data.js"></script> <!-- バトル試作のデータ（技・仲間・敵・倍率） -->
+<script src="js/battle.js"></script>      <!-- バトル試作の動き -->
 <script src="js/save.js"></script>        <!-- セーブと起動（いちばん最後） -->
 </body>
 </html>

@@ -42,6 +42,8 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #title p{margin:0;font-size:15px;max-width:34em}
 #title small{font-size:13px;opacity:.75}
 #start{margin-top:6px;padding:12px 40px;border-radius:30px;border:0;background:#c0453a;color:#fff;font:700 18px "Zen Maru Gothic",sans-serif;box-shadow:0 4px 0 #7d2a22}
+#titleBtns{display:flex;align-items:center;justify-content:center;gap:14px}
+#battleStart{margin-top:6px;padding:10px 24px;border-radius:30px;border:2px solid #6b4a2e;background:#fbf4e4;color:var(--ink);font:700 16px "Zen Maru Gothic",sans-serif;min-height:48px}
 #reset{display:none;padding:6px 16px;border-radius:20px;border:2px solid #6b4a2e;background:#fbf4e4;color:var(--ink);font:700 13px "Zen Maru Gothic",sans-serif}
 
 /* --- 縦向きのときの「横にしてね」画面 --- */
