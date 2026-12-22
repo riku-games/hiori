@@ -80,18 +80,44 @@ let dlgOpen=0,Q=[],qi=0,qEnd=null,fxRun=0,dlgClosedAt=0;
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function run(seq,end){Q=seq;qi=0;qEnd=end||null;dlgOpen=1;act.style.display='none';joy.on=0;joy.dx=joy.dy=0;step()}
 function step(){
-  if(qi>=Q.length){dlgOpen=0;dlgClosedAt=performance.now();dlg.style.display='none';act.style.display='';const e=qEnd;qEnd=null;if(e)e();return}
+  if(qi>=Q.length){closeDlg();const e=qEnd;qEnd=null;if(e)e();return}
   const s=Q[qi];
   if(s[0]==='@'){dlg.style.display='none';fxRun=1;FX[s.slice(1)](()=>{fxRun=0;qi++;step()});return}
+  showLine(s);
+}
+function closeDlg(){dlgOpen=0;dlgClosedAt=performance.now();dlg.style.display='none';act.style.display=''}
+// セリフを1行、ウィンドウに出す
+function showLine(s){
   const p=s.split('|');let name,ex='',txt;
   if(p.length===3)[name,ex,txt]=p;else[name,txt]=p;
   if(name==='NERIO')name=nerioName();
   dn.style.display=name?'':'none';dn.innerHTML=esc(name)+(ex?'<small>'+esc(ex)+'</small>':'');
   dt.className=name?'':'nar';dt.innerHTML=esc(txt).replace(/／/g,'<br>');dlg.style.display='block';
 }
-function nextDlg(){if(fxRun)return;qi++;step()}
+function nextDlg(){if(fxRun||asking)return;qi++;step()}
 dlg.addEventListener('pointerdown',e=>{e.stopPropagation();nextDlg()});
 act.addEventListener('click',()=>action());
+
+// ----- 選ぶ画面 -----
+// showChoices(見せておくセリフ, [{id,label,note}…], やめるボタンの文字, 選んだときにすること(id))
+// 会話中の扱い（dlgOpen=1）のままなので、歩く・紙の星・時間・持ち物は動かない。asking の間は会話も先に進まない
+const choiceBox=document.getElementById('dc');
+let asking=0,choiceAt=0,choicePress=null;
+function showChoices(line,list,quit,pick){
+  dlgOpen=1;asking=1;act.style.display='none';joy.on=0;joy.dx=joy.dy=0;
+  choiceAt=performance.now();choicePress=null;
+  const add=(c,cls,fn)=>{
+    const b=document.createElement('button');b.className=cls;b.innerHTML=esc(c.label)+(c.note?'<small>'+esc(c.note)+'</small>':'');
+    // 会話を進めるタップの続きで選ばれないように、出てから0.35秒たったあとにこのボタンを押しはじめたときだけ選ぶ
+    b.addEventListener('pointerdown',()=>{choicePress=performance.now()-choiceAt>350?b:null});
+    b.addEventListener('click',()=>{if(!asking||choicePress!==b)return;asking=0;dlg.classList.remove('ask');choiceBox.replaceChildren();fn()});
+    choiceBox.append(b);
+  };
+  choiceBox.replaceChildren();
+  list.forEach(c=>add(c,'clue',()=>pick(c.id)));
+  add({label:quit},'quit',closeDlg);
+  dlg.classList.add('ask');showLine(line);
+}
 
 // ===== 話す・調べる =====
 let near=null;

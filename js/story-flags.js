@@ -4,8 +4,9 @@
 
 // ===== 調査の進み具合（台本 claude/aide-event-script.md のフラグ） =====
 // 0 はまだ、1 は済んだ。boy:少年と話した deshi:弟子と話した kami:紙すき職人と話した
+// q1：ネリオへの突きつけの1問目が済んだ（2問目が済むと s5 に進む）
 // s2〜s7：台本の段階2〜7が済んだ　ua/ub：次の行き先のお知らせを出した
-const F0=()=>({boy:0,deshi:0,kami:0,s2:0,s3:0,s4:0,s5:0,s6:0,s7:0,ua:0,ub:0});
+const F0=()=>({boy:0,deshi:0,kami:0,s2:0,s3:0,s4:0,q1:0,s5:0,s6:0,s7:0,ua:0,ub:0});
 let F=F0();
 const nerioName=()=>F.deshi?'ネリオ':'染め物職人';
 
@@ -21,6 +22,22 @@ function placeNPCs(){
   // 告白のあとの昼は、父と息子が工房の前に並んで立つ
   if(F.s5){nr.x=29.6;nr.y=27.7;by.x=31.3;by.y=27.7;nr.face=1;by.face=3}else{nr.x=20.5;nr.y=25.2;by.x=20.5;by.y=16.8}
   by.loupe=F.s6?1:0;
+}
+
+// ===== ネリオに手がかりを突きつける場面 =====
+// 問い i（0が1問目、1が2問目）の [言い分, そのあとにすること] を返す。中身は js/story-lines.js の ASK
+const askMiss=[0,0]; // 問いごとに外した回数（ヒント用。セーブはしない）
+const askSeq=i=>[ASK[i].say,()=>askClue(i)];
+// 手がかりを選ぶ画面を出す。「やめておく」を選ぶと、何も進まずに会話が終わる
+function askClue(i){
+  const q=ASK[i];
+  showChoices(q.say[q.say.length-1],CLUES.filter(c=>!c.need||F[c.need]),ASK_QUIT,id=>{
+    if(id!==q.ans){
+      askMiss[i]++;
+      run(askMiss[i]%2?q.ng[id]:q.ng[id].concat(q.hint),()=>askClue(i)); // 2回外すごとにヒント
+    }else if(i===0)run(q.ok,()=>{F.q1=1;const [s,e]=askSeq(1);run(s,e)});
+    else run(S5,()=>{F.s5=1;setTimeout(()=>showToast('昼にすると、何かが変わっているかも'),300)});
+  });
 }
 
 // 町の人に話しかけたとき：[セリフ, 話し終わったときにすること] を返す
@@ -46,7 +63,7 @@ function talkSeq(id){
     if(!night)return[NERIO_N]; // 夕方は夜のセリフだけで、調査は進まない
     if(F.s6)return[NERIO_N_END];
     if(F.s5)return[S5_RE];
-    if(F.s4)return[S5,()=>{F.s5=1;setTimeout(()=>showToast('昼にすると、何かが変わっているかも'),300)}];
+    if(F.s4)return askSeq(F.q1?1:0); // 手がかりを突きつけて、2問とも合ったら S5
     if(F.s2)return[S2_RE];return[NERIO_N];
   }
 }
