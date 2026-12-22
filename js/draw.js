@@ -6,6 +6,8 @@ const hash=(x,y)=>{let h=x*374761393+y*668265263;h=(h^(h>>13))*1274126177;return
 function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
 // 夕方・夜に光るもの。描くときに [x, y, 半径, 色, 濃さ] をためておき、最後に light() でまとめて光らせる
 const GLOW=[];
+// 夜の暗さをまわりだけ弱める、淡い水色の光（夜のアイデ用）。[x,y,半径,強さ0〜1]。GLOW とちがい、絵の色や濃淡がそのまま見える
+const LAMP=[];
 
 // ===== 地面と木 =====
 function drawGround(x0,y0,x1,y1){
@@ -178,13 +180,21 @@ function drawAide(){
   cx.fillStyle=gb;cx.beginPath();cx.moveTo(-8,-26);cx.lineTo(8,-26);cx.lineTo(13,-1);cx.lineTo(-13,-1);cx.closePath();cx.fill();
   cx.strokeStyle='#4a3428';cx.lineWidth=1;cx.beginPath();cx.moveTo(-2,-24);cx.lineTo(2,-20);cx.lineTo(-2,-16);cx.stroke();
   cx.fillStyle='#f0dccb';cx.beginPath();cx.arc(0,-33,9.5,0,7);cx.fill();
+  // 前髪は片目だけ隠す。もう片方の目と頬は、夜でも顔と分かるように見せる（左を向くときは左右を逆にする）
+  if(f===3)cx.scale(-1,1);
   cx.fillStyle='#1c2236';cx.beginPath();
-  if(f===0)cx.arc(0,-35,10.5,0,7);else{cx.arc(0,-36,10.5,Math.PI,0);cx.lineTo(10,-28);cx.lineTo(3,-31);cx.lineTo(-2,-25);cx.lineTo(-6,-30);cx.lineTo(-10,-28);cx.closePath()}cx.fill();
-  if(f!==0){cx.fillStyle='#5a6e8e';const ex=f===1?3:f===3?-3:0;cx.fillRect(ex+1.5,-33,2.5,3)}
+  if(f===0)cx.arc(0,-35,10.5,0,7);else{cx.arc(0,-36,10.5,Math.PI,0);cx.lineTo(10,-29);cx.lineTo(8,-36);cx.lineTo(1,-37);cx.lineTo(-2,-25);cx.lineTo(-6,-30);cx.lineTo(-10,-28);cx.closePath()}cx.fill();
+  if(f!==0){cx.fillStyle='#24365c';cx.fillRect((f===2?0:2)+2.5,-33.5,2.5,3.5)}
   cx.restore();
   cx.fillStyle='rgba(150,190,230,.8)';
   for(let i=0;i<3;i++){const t2=(time*0.9+i*0.33)%1;cx.globalAlpha=(1-t2)*AI.a;cx.beginPath();cx.arc(x+(i-1)*9,y-6+t2*8,1.5,0,7);cx.fill()}
   cx.globalAlpha=1;
+  // 顔と袖が夜でも分かるように、体のまわりを照らす。袖が伸びたら、その先も照らす
+  // 手を握っている間は、手のあたたかい光と重なって白く飛ばないように、顔のまわりだけにする
+  if(GR.held)LAMP.push([x,y-30,28,AI.a]);
+  else{LAMP.push([x,y-20,46,AI.a]);GLOW.push([x,y-18,44,'120,190,235',0.2*AI.a])}
+  // （手を握る場面は、下のあたたかい光で明るくなるので足さない）
+  if(AI.arm>0&&!GR.on)LAMP.push([x,y+6+AI.arm*14,28,0.6*AI.a*Math.min(1,AI.arm*3)]);
   if(GR.held){ // 握り返した手のあたたかい光
     const hx=x,hy=y+12;GLOW.push([hx,hy,26+Math.sin(time*4)*3,'255,215,150',0.7]);
     cx.strokeStyle=`rgba(255,240,210,${Math.max(0,1-(GR.t-0.8))})`;cx.lineWidth=2;cx.beginPath();cx.arc(hx,hy,6+(GR.t-0.8)*30,0,7);cx.stroke();
@@ -236,6 +246,8 @@ function lanterns(){
 function light(camX,camY,viewW,viewH){
   if(!phase)return;
   cx.globalCompositeOperation='multiply';cx.fillStyle=TINT[phase];cx.fillRect(camX-T,camY-T,viewW+2*T,viewH+2*T);
+  cx.globalCompositeOperation='color-dodge';
+  for(const [x,y,r,a] of LAMP){const gr=cx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(112,142,122,${a})`);gr.addColorStop(0.55,`rgba(112,142,122,${0.8*a})`);gr.addColorStop(1,'rgba(112,142,122,0)');cx.fillStyle=gr;cx.fillRect(x-r,y-r,r*2,r*2)}
   cx.globalCompositeOperation='lighter';
   if(phase===2){const hx=34*T,hy=-14+Math.sin(time*1.3)*2;cx.fillStyle='#ffe9b0';cx.beginPath();cx.arc(hx,hy,2.5,0,7);cx.fill();GLOW.push([hx,hy,16,'255,225,160',0.6])}
   const k=phase===1?0.6:1;
@@ -260,7 +272,7 @@ function render(dt){
   cx.setTransform(sc,0,0,sc,-camX*sc,-camY*sc);
   cx.fillStyle='#2f4a2c';cx.fillRect(camX-T,camY-T,viewW+2*T,viewH+2*T);
   const x0=Math.max(0,Math.floor(camX/T)-1),y0=Math.max(0,Math.floor(camY/T)-1),x1=Math.min(W-1,Math.ceil((camX+viewW)/T)),y1=Math.min(H-1,Math.ceil((camY+viewH)/T));
-  GLOW.length=0;
+  GLOW.length=0;LAMP.length=0;
   drawGround(x0,y0,x1,y1);
   // 建物・木・人を、奥（上）にあるものから順に描く
   const L=[];

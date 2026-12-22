@@ -131,7 +131,7 @@ Object.assign(FX,{
 });
 
 // ===== 描画（js/draw.js の render から呼ばれる） =====
-// 濡れた足跡。夜の暗さをかけたあとに描くので、暗くならずに形が見える。人の後ろになる足跡は、体の上に出ないように描かない
+// 濡れた足跡（小さな子どもの草履の跡。前が少し広い細長い形）。夜の暗さをかけたあとに描くので、暗くならずに形が見える。人の後ろになる足跡は、体の上に出ないように描かない
 function drawPrints(){
   if(!chaseOn())return;
   const who=[P,...N];if(AI.a>0.1)who.push(AI);if(CAT.on)who.push(CAT);
@@ -140,8 +140,10 @@ function drawPrints(){
     const a=(0.72+0.18*Math.sin(time*2-p.x-p.y))*p.a;
     cx.save();cx.translate(p.x*T,p.y*T);cx.rotate(p.rot);
     cx.fillStyle=`rgba(90,160,220,${0.35*a})`;cx.beginPath();cx.ellipse(0,0,6,9,0,0,7);cx.fill();
-    cx.fillStyle=`rgba(178,220,250,${a})`;cx.beginPath();cx.ellipse(0,2.4,2.7,4,0,0,7);cx.fill();
-    for(const [tx,ty] of[[-2.4,-3.2],[0,-4.4],[2.4,-3.2]]){cx.beginPath();cx.arc(tx,ty,1.25,0,7);cx.fill()}
+    // 上（マイナス）がつま先
+    cx.fillStyle=`rgba(178,220,250,${a})`;cx.beginPath();cx.moveTo(0,-6.8);
+    cx.bezierCurveTo(4.2,-6.8,3.6,-1.5,2.5,1.5);cx.bezierCurveTo(2.5,6.8,1.6,6.8,0,6.8);
+    cx.bezierCurveTo(-1.6,6.8,-2.5,6.8,-2.5,1.5);cx.bezierCurveTo(-3.6,-1.5,-4.2,-6.8,0,-6.8);cx.fill();
     cx.restore();
   }
 }
@@ -195,5 +197,5 @@ function drawSleeve(){
   const c=cx.createLinearGradient(x0,y0,x1+0.1,y1);c.addColorStop(0,'#e8eef6');c.addColorStop(1,'#4f7fd0');
   cx.save();cx.globalAlpha=0.9*AI.a;cx.strokeStyle=c;cx.lineCap='round';cx.lineWidth=8;
   cx.beginPath();cx.moveTo(x0,y0);cx.quadraticCurveTo(mx,my,x1,y1);cx.stroke();cx.restore();
-  GLOW.push([x1,y1,20,'170,205,255',0.35*k]);
+  LAMP.push([x1,y1,24,0.55*k*AI.a]); // 袖の先。根元は体の光で見える（重ねすぎると白く飛ぶ）
 }
