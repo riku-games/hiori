@@ -108,15 +108,15 @@
 .bt-row{flex:1;min-height:0;display:flex;gap:8px}
 .bt-grid{flex:1 1 40%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px}
 .bt-grid:first-child{flex-basis:56%}
-.bt-main .bt-go{flex:3}.bt-main .bt-go .bt-bn{font-size:28px;letter-spacing:.15em}.bt-main .bt-go .bt-bd{font-size:13px}
-.bt-main .bt-item{flex:1}
+/* 技の右：必殺技・入れ替え・道具・もどる。ストーリー（few）は1列。その右の端が「おまかせ」 */
+.bt-side{flex:1 1 30%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px}
+.bt-side.few{flex-basis:14%;grid-template:none;grid-auto-rows:1fr}
+#battle .bt-omakase{flex:0 0 15%;padding:4px 2px;background:#6b4a2e;color:#fbf4e4}
 .bt-targets .bt-btn{flex:1}
 .bt-target{border-bottom:8px solid var(--c)}
-.bt-wide{grid-column:1/-1}
-/* 操作の案内（ストーリーの戦闘だけ）と、案内しているボタン・仲間の光り方 */
-.bt-guide{flex:2 0 auto;display:flex;flex-direction:column;justify-content:center;padding:2px 14px;border-radius:12px;background:#1f2a4ae0;color:#eef1ff;font-size:15px;font-weight:700;line-height:1.5;white-space:nowrap}
+/* 操作の案内（ストーリーの戦闘だけ。上の帯に出る）と、案内しているボタンの光り方 */
+.bt-msg.guide{flex-direction:column;padding:2px 8px;color:#ffe28a;font-size:14px;line-height:1.25;white-space:nowrap}
 #battle .bt-btn.bt-hint{border-color:#ffb300;animation:bt-guide .7s infinite alternate}
-.bt-unit.bt-hint{background:#ffe9a8a0;border-color:#c0453a;animation:bt-guide .7s infinite alternate}
 @keyframes bt-guide{from{box-shadow:0 0 2px 1px #ffd95e}to{box-shadow:0 0 12px 5px #ffc93c}}
 
 /* --- 必殺技のタイミング入力 --- */
@@ -142,7 +142,9 @@
   .bt-tab{padding:2px}.bt-tab .bt-bn{font-size:13px}
   .bt-panel{height:124px}.bt-bd{font-size:10px}.bt-panel .bt-btn{min-height:44px;padding:2px 4px}
   .bt-field{gap:8px}
-  .bt-guide{padding:2px 8px;font-size:13px}
+  .bt-msg.guide{font-size:13px}
+  .bt-side{gap:4px}.bt-side .bt-bn{font-size:13px;white-space:nowrap}.bt-panel .bt-side .bt-btn{padding:2px}.bt-side .bt-bd{font-size:9px}
+  .bt-omakase .bt-bn{font-size:14px;white-space:nowrap}
 }
 
 /* --- 背の低い画面（Safari のバーが出ている横画面など）では、札が名前にかぶらないように詰める --- */
