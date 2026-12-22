@@ -19,6 +19,13 @@
 //  selfBuff 使った本人にかかる能力の変化（書き方は buff と同じ）
 //  guard  守り {cut:受けるダメージの倍率, turns, endure:true なら倒れる攻撃をHP1で耐える（HP1からは耐えない）}
 //  taunt  敵の攻撃を自分に集めるターン数
+//
+// ----- 敵の大技（big）の書き方 -----
+// 予告した次のターンの、いちばん最後に出す。ためている間にひるむと中止になる。
+//  tell   予告のメッセージ（頭に敵の名前が付く）
+//  first  最初に予告するターン　every 予告してから、次に予告するまでのターン数
+//  flinchMul ためている間、ひるませる確率に掛ける倍率（1より大きいと止めやすい）
+//  あとは技と同じ（name・target・power など）
 const BATTLE_DATA={
 
   // ----- 相性の倍率：affinity[攻撃する側][受ける側] -----
@@ -34,6 +41,26 @@ const BATTLE_DATA={
     backRowMul:0.6,     // 前に敵がいるとき、後ろの敵へのふつうの攻撃にかかる倍率
     randomMin:0.9,randomMax:1.1, // ダメージの乱数
     messageWait:800,    // 戦闘中のメッセージを見せる時間（ミリ秒）
+  },
+
+  // ----- おまかせの選び方 -----
+  // 使える技と相手の組み合わせに点数をつけて、いちばん高いものを選ぶ。
+  // 攻撃の点数は「だいたいのダメージ」。ほかの点数も、ダメージ何点分の値打ちかで考える。
+  omakase:{
+    lowHp:0.4,          // HPがこの割合以下の味方がいたら、回復や守りを優先する
+    emergency:2.5,      // そのとき、回復や守りの点数に掛ける倍率
+    spread:0.35,        // 点数のばらつき（0.35なら 0.65〜1.35倍）。大きいほど選び方が読めなくなる
+    whim:0.1,           // 点数を見ずに、使える技から気まぐれで選ぶ確率
+    goodType:1.2,       // 有利な相性の敵を狙うときの倍率（ダメージが増える分とは別）
+    weak:0.5,           // HPの少ない敵ほど狙う強さ（0.5なら、残りわずかの敵は約1.5倍）
+    finish:15,          // 倒せそうなときに足す点
+    area:0.8,           // 敵全体の攻撃に掛ける倍率（1人に集中しにくい分）
+    flinch:15,          // ひるませる技に足す点（確率を掛ける）
+    pull:12,            // 後ろの敵を引き出せるときに足す点
+    heal:0.6,           // 回復できるHP1あたりの点
+    guard:22,           // 守り・引きうけの点
+    buff:22,            // 強化・弱体の点
+    gauge:12,           // 必殺技ゲージを増やす点
   },
 
   // ----- 必殺技ゲージ -----
@@ -152,12 +179,13 @@ const BATTLE_DATA={
         {name:'あやしい光',target:'enemy',power:9,buff:{stat:'atk',mul:0.7,turns:3},weight:1},
         {name:'火を分ける',target:'ally',heal:40,weight:1},
       ]},
-    nushi:{name:'淵のぬし',type:'ナゴリ',color:'#3d5a73',hp:560,atk:36,def:21,spd:13,row:'front',actions:2,
+    nushi:{name:'淵のぬし',type:'ナゴリ',color:'#3d5a73',hp:590,atk:50,def:21,spd:13,row:'front',actions:2,
       skills:[
-        {name:'尾でなぐ',target:'enemies',power:13,weight:2},
-        {name:'かみつく',target:'enemy',power:27,weight:3},
+        {name:'尾でなぐ',target:'enemies',power:16,weight:2},
+        {name:'かみつく',target:'enemy',power:21,weight:3},
         {name:'うなり声',target:'self',buff:{stat:'atk',mul:1.3,turns:3},weight:1},
-      ]},
+      ],
+      big:{name:'淵の大波',target:'enemies',power:30,tell:'大きく息を吸いこんだ！',first:3,every:4,flinchMul:1.5}},
   },
 
   // ----- 戦う相手の組み合わせ（1〜3体）。いちばん上が最初に選ばれている -----

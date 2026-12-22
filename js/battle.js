@@ -1,5 +1,5 @@
 // ===== バトル試作の動き =====
-// 技選び → コマンド選び → 素早さ順の行動 → 勝ち負け までの流れと画面。
+// 技選び → 指示（しなければ「おまかせ」）→ 素早さ順の行動 → 勝ち負け までの流れと画面。
 // 数値や名前は js/battle-data.js、見た目は css/battle.css。
 // 町の探索とはつながっておらず、セーブもしない。
 // 中の名前がほかのファイルとぶつからないよう、全体を (()=>{ … })() で包んである（外から見えるのは Battle だけ）。
@@ -23,7 +23,8 @@ let encounter=0,tab=0;
 let open=0;
 let allies=[],enemies=[]; // allies は前の3体→控えの順。入れ替えると並びが変わる
 let items=[],itemUsed=0,turn=0;
-let history=[];          // このターンに選んだコマンドの順番（もどる用）
+let phase='';            // 'command' 指示を出せるとき／'run' 行動中／'' それ以外（控えを選ぶ、道具を使っている間など）
+let auto=0;              // オート：1の間は「すすむ」を押さなくても続く
 let targeting=null;      // 相手を選んでいるとき {list, pick}
 let session=0;           // 戦闘を抜けたら番号が変わり、前の戦闘の続きが動かなくなる
 let ui={};
@@ -45,7 +46,12 @@ function wait(ms=R.messageWait){
     id=setTimeout(end,ms);hurry=()=>{if(performance.now()-t0>150)end()};
   });
 }
-root.addEventListener('click',()=>hurry&&hurry());
+// オートで行動中のタップは、早送りではなく「このターンの終わりで止める」になる。
+// 最後の true は「ボタンより先に受け取る」指定。ボタンで行動が始まったとき、同じタップで止まらないようにするため
+root.addEventListener('click',e=>{
+  if(auto&&phase==='run'){if(!e.target.closest('.bt-auto,.bt-timing'))setAuto(0)}
+  else if(hurry)hurry();
+},true);
 
 // ===== 技選びの画面 =====
 function showSelect(){
@@ -83,18 +89,21 @@ function typeBadge(t){return el('bt-type '+(t==='カタリ'?'ka':'na'),t,'span')
 
 // ===== 戦闘のはじまり =====
 function makeUnit(d,side,name){
-  const u={d,side,name:name||d.name,type:d.type,maxhp:d.hp,hp:d.hp,gauge:0,buffs:[],guard:null,taunt:0,flinch:0,noFlinch:0,row:d.row||'front',cmd:null};
+  const u={d,side,name:name||d.name,type:d.type,maxhp:d.hp,hp:d.hp,gauge:0,buffs:[],guard:null,taunt:0,flinch:0,noFlinch:0,charge:0,nextBig:d.big?d.big.first:0,row:d.row||'front',cmd:null};
   if(side==='ally')u.skills=picks[d.id].map(i=>d.skills[i]);else u.skills=d.skills;
   const c=u.el=el('bt-unit '+side,null,'button');c.type='button';c.style.setProperty('--c',d.color);
   u.body=el('bt-body');u.st=el('bt-st');u.hpBar=el('bt-hp');u.hpBar.append(el(''));u.hpNum=el('bt-hpn');
   const nm=el('bt-name');nm.append(el('',u.name,'span'),typeBadge(d.type));
   c.append(u.st,u.body,nm,u.hpBar,u.hpNum);
-  if(side==='ally'){u.gBar=el('bt-ga');u.gBar.append(el(''));c.append(u.gBar)}
-  c.addEventListener('click',()=>{if(targeting&&targeting.list.includes(u))targeting.pick(u)});
+  if(side==='ally'){u.gBar=el('bt-ga');u.gBar.append(el(''));u.tag=el('bt-tag');c.append(u.gBar,u.tag)}
+  c.addEventListener('click',()=>{
+    if(targeting&&targeting.list.includes(u))targeting.pick(u);
+    else if(phase==='command'&&liveFront().includes(u))orderFor(u);
+  });
   return u;
 }
 function startBattle(){
-  session++;hurry=null;targeting=null;turn=0;history=[];
+  session++;hurry=null;targeting=null;turn=0;phase='';auto=0;
   allies=D.allies.map(d=>makeUnit(d,'ally'));
   // 同じ敵が2体以上いるときは A・B… を付ける
   const ids=D.encounters[encounter].enemies;
@@ -104,7 +113,8 @@ function startBattle(){
   root.replaceChildren();root.className='bt-fight';
   ui={turn:el('bt-turn'),msg:el('bt-msg'),front:el('bt-front'),bench:el('bt-bench'),foe:el('bt-foe'),panel:el('bt-panel')};
   ui.msg.setAttribute('aria-live','polite');
-  const top=el('bt-top');top.append(quitButton(),ui.turn,ui.msg);
+  ui.auto=btn('bt-small bt-auto','','',()=>{setAuto(!auto);if(auto&&phase==='command')resolve()});setAuto(0);
+  const top=el('bt-top');top.append(quitButton(),ui.turn,ui.msg,ui.auto);
   const field=el('bt-field'),left=el('bt-left');left.append(ui.front,ui.bench);field.append(left,ui.foe);
   root.append(top,field,ui.panel);
   layout();refresh();nextTurn();
@@ -133,10 +143,17 @@ function refresh(actor){
     u.hpBar.firstChild.style.width=u.hp/u.maxhp*100+'%';u.hpNum.textContent=u.hp+' / '+u.maxhp;
     c.toggle('low',u.hp<u.maxhp*0.3);c.toggle('dead',!alive(u));c.toggle('actor',u===actor);c.toggle('back',u.row==='back');
     c.toggle('can',!!targeting&&targeting.list.includes(u));
-    if(u.gBar){u.gBar.firstChild.style.width=u.gauge/D.gauge.max*100+'%';c.toggle('full',u.gauge>=D.gauge.max)}
+    c.toggle('charge',!!u.charge);
+    if(u.gBar){
+      const isFront=alive(u)&&front().includes(u);
+      u.gBar.firstChild.style.width=u.gauge/D.gauge.max*100+'%';c.toggle('full',isFront&&u.gauge>=D.gauge.max);
+      // カードの札：指示した技の名前か「おまかせ」。行動が始まったら、これから動く指示だけ残す
+      u.tag.textContent=!isFront?'':u.cmd?u.cmd.label:phase==='command'?'おまかせ':'';
+      c.toggle('ordered',!!u.cmd);
+    }
     const s=u.buffs.map(b=>STAT[b.stat]+(b.mul>1?'↑':'↓'));
     if(u.guard)s.push('守');if(u.taunt)s.push('引きうけ');if(u.flinch)s.push('ひるみ');if(u.row==='back'&&alive(u))s.push('後ろ');
-    if(u.cmd&&alive(u))s.push('✓');
+    if(u.charge)s.push('大技がくる！');
     u.st.textContent=s.join(' ');
   }
 }
@@ -145,16 +162,16 @@ function say(t){ui.msg.textContent=t}
 function pop(u,text,cls=''){const p=el('bt-pop '+cls,text);p.style.top=18+u.el.querySelectorAll('.bt-pop').length%3*20+'%';u.el.append(p);setTimeout(()=>p.remove(),900)}
 function shake(u){u.el.classList.remove('hit');void u.el.offsetWidth;u.el.classList.add('hit')}
 
-// ===== コマンド選び =====
+// ===== 指示（しなければ「おまかせ」） =====
 function nextTurn(){
-  turn++;itemUsed=0;history=[];allies.forEach(u=>u.cmd=null);
+  phase='';turn++;itemUsed=0;allies.forEach(u=>u.cmd=null);
   ui.turn.textContent=turn+'ターン目';
   fillFront();
 }
 // 前の仲間が倒れていて、控えに元気な仲間がいれば、代わりを選ぶ（行動は使わない）
 function fillFront(){
   const down=front().find(u=>!alive(u)),cand=liveBench();
-  if(!down||!cand.length)return command();
+  if(!down||!cand.length)return auto?resolve():command();
   say(`${down.name}の代わりに、だれが前に出る？`);
   chooseTarget('前に出る仲間を選ぶ',cand,u=>{swap(down,u);fillFront()},null);
 }
@@ -163,48 +180,55 @@ function swap(a,b){const i=allies.indexOf(a),j=allies.indexOf(b);allies[i]=b;all
 function panel(title,...kids){
   const h=el('bt-ptitle',title);ui.panel.replaceChildren(h,...kids);
 }
-// まだコマンドを決めていない仲間を順番に聞く。全員決まったら「行動開始」
+function setAuto(on){
+  auto=on?1:0;ui.auto.classList.toggle('on',!!auto);ui.auto.setAttribute('aria-pressed',!!auto);
+  ui.auto.firstChild.textContent=auto?'オート中':'オート';
+  if(phase==='run')skipNote(auto?0:1);
+}
+function skipNote(stopping){
+  ui.panel.replaceChildren(el('bt-ptitle bt-skip',auto?'オート中：タップすると、このターンの終わりで止まる':stopping?'このターンの終わりで止まります（タップで早送り）':'タップで早送り'));
+}
+// ターンの始め：「すすむ」を押すか、指示したい仲間のカードをタップする
 function command(){
-  targeting=null;
-  const u=front().find(x=>alive(x)&&!x.cmd);
-  refresh(u);
-  if(!u)return ready();
+  phase='command';targeting=null;refresh();
+  const big=liveEnemies().find(e=>e.charge);
+  say(big?`${big.name}が大技をためている！`:'仲間をタップすると指示できる');
+  const row=el('bt-row bt-main');
+  row.append(btn('bt-go','すすむ',liveFront().some(u=>u.cmd)?'指示していない仲間は おまかせ':'みんな おまかせ',resolve),itemButton());
+  panel('指示はこのターンだけ',row);
+}
+// 仲間1人への指示を選ぶ
+function orderFor(u){
+  targeting=null;refresh(u);
   say(`${u.name}はどうする？`);
   const skills=el('bt-grid'),side=el('bt-grid');
-  u.skills.forEach(s=>skills.append(btn('bt-skill',s.name,s.desc,()=>pickSkill(u,s,false))));
+  u.skills.forEach(s=>skills.append(btn('bt-skill'+(u.cmd&&u.cmd.skill===s?' on':''),s.name,s.desc,()=>pickSkill(u,s,false))));
   const full=u.gauge>=D.gauge.max;
   side.append(
     btn('bt-ult'+(full?' ready':''),'必殺技',full?u.d.ult.name:`ゲージ ${u.gauge}/${D.gauge.max}`,full?()=>pickSkill(u,u.d.ult,true):null),
-    btn('bt-swap','入れ替え','控えと交代',swapList().length?()=>pickSwap(u):null),
-    itemButton(),backButton());
+    btn('bt-swap','入れ替え','控えと交代',swapList(u).length?()=>pickSwap(u):null),
+    btn('bt-auto1','おまかせ',u.cmd?'指示をやめる':'今はおまかせ',u.cmd?()=>setCmd(u,null):null),
+    btn('bt-back','もどる','そのまま',command));
   const row=el('bt-row');row.append(skills,side);
-  panel(`${u.name}のコマンド`,row);
-}
-function ready(){
-  say('全員のコマンドが決まった');
-  const list=el('bt-plan');
-  history.forEach(u=>list.append(el('',`${u.name}：${u.cmd.label}`)));
-  const side=el('bt-grid');side.append(btn('bt-go wide','行動開始','',resolve),itemButton(),backButton());
-  const row=el('bt-row');row.append(list,side);panel('これでいい？',row);
+  panel(`${u.name}への指示`+(u.cmd?`（今は ${u.cmd.label}）`:''),row);
 }
 function itemButton(){
   const any=items.some(it=>it.left&&itemTargets(it.d).length);
   return btn('bt-item','道具',itemUsed?'このターンは使った':'主人公が使う',itemUsed||!any?null:showItems);
 }
-function backButton(){return btn('bt-back','もどる','ひとつ前へ',history.length?()=>{history.pop().cmd=null;command()}:null)}
-function setCmd(u,cmd){u.cmd=cmd;history.push(u);command()}
+function setCmd(u,cmd){u.cmd=cmd;command()}
 
 function pickSkill(u,s,ult){
-  const done=t=>setCmd(u,{kind:'skill',skill:s,ult,target:t,label:(ult?'必殺 ':'')+s.name+(t?' → '+t.name:'')});
-  if(s.target==='enemy')chooseTarget(`${s.name}：だれを狙う？`,liveEnemies(),done,command,t=>{
+  const done=t=>setCmd(u,{kind:'skill',skill:s,ult,target:t,label:s.name}),again=()=>orderFor(u);
+  if(s.target==='enemy')chooseTarget(`${s.name}：だれを狙う？`,liveEnemies(),done,again,t=>{
     const m=D.affinity[u.type][t.type],a=m>1?`◎ 相性がいい ×${m}`:m<1?`△ 相性が悪い ×${m}`:'相性ふつう';
     return a+(isFar(t)&&!s.far?'／後ろで届きにくい':'')});
-  else if(s.target==='ally')chooseTarget(`${s.name}：だれに使う？`,liveFront(),done,command);
+  else if(s.target==='ally')chooseTarget(`${s.name}：だれに使う？`,liveFront(),done,again);
   else done(null);
 }
 // 入れ替えの相手：元気な控えのうち、ほかの仲間がまだ選んでいないもの
-const swapList=()=>liveBench().filter(b=>!allies.some(x=>x.cmd&&x.cmd.kind==='swap'&&x.cmd.target===b));
-function pickSwap(u){chooseTarget(`${u.name}と入れ替わるのは？`,swapList(),t=>setCmd(u,{kind:'swap',target:t,label:'入れ替え → '+t.name}),command)}
+const swapList=u=>liveBench().filter(b=>!allies.some(x=>x!==u&&x.cmd&&x.cmd.kind==='swap'&&x.cmd.target===b));
+function pickSwap(u){chooseTarget(`${u.name}と入れ替わるのは？`,swapList(u),t=>setCmd(u,{kind:'swap',target:t,label:'→ '+t.name}),()=>orderFor(u))}
 
 // 相手選び。下のボタンでも、キャラを直接タップしてもよい
 function chooseTarget(title,list,pick,cancel,note){
@@ -221,11 +245,11 @@ function showItems(){
   const row=el('bt-row bt-targets');
   items.forEach(it=>row.append(btn('bt-item',`${it.d.name} ×${it.left}`,it.d.desc,it.left&&itemTargets(it.d).length?()=>
     chooseTarget(`${it.d.name}：だれに使う？`,itemTargets(it.d),t=>useItem(it,t),showItems):null)));
-  row.append(btn('bt-back','やめる','コマンドへ',command));
+  row.append(btn('bt-back','やめる','使わない',command));
   refresh();panel('主人公の道具（1ターンに1回・すぐ効く）',row);
 }
 async function useItem(it,t){
-  it.left--;itemUsed=1;const d=it.d;
+  phase='';it.left--;itemUsed=1;const d=it.d;
   ui.panel.replaceChildren();
   say(`主人公は${t.name}に「${d.name}」を使った`);tone(660,0,0.4,0.05);
   if(d.revive){t.hp=Math.round(t.maxhp*d.revive);pop(t,'復活','heal')}
@@ -241,20 +265,77 @@ const pickOne=l=>l[Math.floor(Math.random()*l.length)];
 // 前に敵が残っているあいだの、後ろの敵か
 const isFar=t=>t.side==='enemy'&&t.row==='back'&&enemies.some(e=>alive(e)&&e.row==='front');
 
+// ===== おまかせ =====
+// 使える技と相手の組み合わせに点数をつけて選ぶ。数値は js/battle-data.js の omakase。
+// 敵が大技をためていても、点数には入れない（気づいて対応するのはプレイヤーの役目）
+const O=D.omakase;
+const hasBuff=(x,b)=>x.buffs.some(y=>y.stat===b.stat&&(y.mul>1)===(b.mul>1));
+const isLow=x=>x.hp<=x.maxhp*O.lowHp;
+function omakase(u){
+  const list=[];
+  for(const s of u.skills){
+    const targets=s.target==='enemy'?liveEnemies().map(t=>[t]):s.target==='ally'?liveFront().map(t=>[t])
+      :[s.target==='enemies'?liveEnemies():s.target==='allies'?liveFront():[u]];
+    for(const l of targets){
+      const v=scoreSkill(u,s,l);
+      if(v>0)list.push({skill:s,target:s.target==='enemy'||s.target==='ally'?l[0]:null,v:v*rnd(1-O.spread,1+O.spread)});
+    }
+  }
+  if(!list.length)return null;
+  return Math.random()<O.whim?pickOne(list):list.reduce((a,b)=>b.v>a.v?b:a);
+}
+// 点数。0なら使わない（同じ強化・弱体の重ねがけ、満タンの味方への回復など）
+function scoreSkill(u,s,l){
+  const care=l[0].side==='ally'; // 味方に使う技か
+  if(s.buff&&l.every(x=>hasBuff(x,s.buff)))return 0;
+  if(s.selfBuff&&hasBuff(u,s.selfBuff))return 0;
+  if(s.guard&&l.every(x=>x.guard))return 0;
+  let v=0;
+  if(s.power)for(const x of l){
+    const a=D.affinity[u.type][x.type],far=isFar(x);
+    const dmg=s.power*(s.hits||1)*(s.hit??1)*stat(u,'atk')/stat(x,'def')*a*(far&&!s.far?R.backRowMul:1);
+    let p=Math.min(dmg,x.hp)*(a>1?O.goodType:1)*(1+O.weak*(1-x.hp/x.maxhp));
+    if(dmg>=x.hp)p+=O.finish;
+    if(s.flinch&&!x.flinch&&!x.noFlinch)p+=O.flinch*(s.pull&&far?s.flinchPulled??s.flinch:s.flinch);
+    if(s.pull&&far)p+=O.pull;
+    v+=p*(s.target==='enemies'?O.area:1);
+  }
+  if(s.buff&&!care)v+=O.buff;
+  if(s.selfBuff)v+=O.buff*0.5;
+  if(!care)return v;
+  // ここから味方に使う技。ピンチの味方を助けられるときは点数を上げる
+  const low=l.some(isLow)?O.emergency:1;
+  if(s.heal){const n=l.reduce((n,x)=>n+Math.min(s.heal,x.maxhp-x.hp),0);if(!n)return 0;v+=n*O.heal*low}
+  if(s.taunt){ // 引きうけ：ほかの仲間がピンチなら優先。自分がピンチならやらない
+    if(isLow(u))return 0;
+    v+=O.guard*(liveFront().some(x=>x!==u&&isLow(x))?O.emergency:1);
+  }else if(s.guard)v+=O.guard*low;
+  if(s.buff)v+=O.buff*(s.buff.stat==='def'?low:1);
+  if(s.gauge){if(l.every(x=>x.gauge>=D.gauge.max))return 0;v+=O.gauge}
+  return v;
+}
+
 async function resolve(){
-  targeting=null;ui.panel.replaceChildren(el('bt-ptitle bt-skip','タップで早送り'));
+  phase='run';targeting=null;refresh();skipNote();
   // このターンに動く予定。同じ素早さのときは tie（くじ）で決める
-  let acts=liveFront().filter(u=>u.cmd).map(u=>({u,tie:Math.random()}));
-  for(const e of liveEnemies())for(let i=0;i<(e.d.actions||1);i++)acts.push({u:e,tie:Math.random()-i*2});
+  let acts=liveFront().map(u=>({u,tie:Math.random()}));
+  // 大技をためている敵は、最後の1回が大技になる（big は素早さに関係なく、ターンのいちばん最後）
+  for(const e of liveEnemies()){const n=e.d.actions||1;for(let i=0;i<n;i++)acts.push({u:e,tie:Math.random()-i*2,big:!!e.charge&&i===n-1})}
   while(acts.length){
     // 途中で素早さが変わることもあるので、毎回いちばん速い人を探す
-    acts.sort((a,b)=>stat(b.u,'spd')-stat(a.u,'spd')||b.tie-a.tie);
-    const {u}=acts.shift();
-    if(!alive(u))continue;
+    acts.sort((a,b)=>!!a.big-!!b.big||stat(b.u,'spd')-stat(a.u,'spd')||b.tie-a.tie);
+    const {u,big}=acts.shift();
+    if(!alive(u)||big&&!u.charge)continue; // ひるんで中止になった大技は出ない
     refresh(u);
     if(u.flinch){u.flinch=0;u.noFlinch=2;say(`${u.name}はひるんで動けない！`);refresh(u);await wait();continue}
-    if(u.side==='enemy')await enemyAct(u);
-    else{const c=u.cmd;u.cmd=null;if(c.kind==='swap')await swapAct(u,c.target);else await skillAct(u,c.skill,c.target,c.ult)}
+    if(big){u.charge=0;await skillAct(u,u.d.big,null,false)}
+    else if(u.side==='enemy')await enemyAct(u);
+    else{
+      const c=u.cmd||omakase(u);u.cmd=null;
+      if(!c){say(`${u.name}は様子を見ている`);await wait()} // おまかせで、使える技がひとつもないとき
+      else if(c.kind==='swap')await swapAct(u,c.target);
+      else await skillAct(u,c.skill,c.target,c.ult);
+    }
     if(!liveEnemies().length)return finish(true);
     if(!liveFront().length){if(!liveBench().length)return finish(false);break} // 前が全滅したら、このターンはそこで終わり
   }
@@ -270,6 +351,13 @@ async function swapAct(u,t){
   say(`${u.name}は下がり、${t.name}が前に出た`);u.taunt=0;swap(u,t);await wait();
 }
 async function enemyAct(e){
+  // 大技の予告。これで1回分の行動を使う。前のひるみで「ひるまない」状態でも、ためている間は止められるようにする
+  const big=e.d.big;
+  if(big&&!e.charge&&turn>=e.nextBig){
+    e.charge=1;e.nextBig=turn+big.every;e.noFlinch=0;
+    refresh(e);say(`${e.name}は${big.tell}`);pop(e,'！！','big');tone(110,0,0.9,0.08,'triangle',70);
+    await wait(R.messageWait*1.8);return;
+  }
   // けが人がいないときは回復技を選ばない
   const l=e.skills.filter(s=>!s.heal||liveEnemies().some(x=>x.hp<x.maxhp*0.7));
   let r=Math.random()*l.reduce((n,s)=>n+(s.weight||1),0),s=l[0];
@@ -299,6 +387,9 @@ async function skillAct(u,s,t,ult){
   }
   if(s.selfBuff)addBuff(u,s.selfBuff);
   refresh(u);await wait();
+  if(u.side==='ally'&&list.some(x=>x.stopped)){
+    list.forEach(x=>x.stopped=0);say('ひるんで、大技は中止になった！');await wait(R.messageWait*1.3);
+  }
   const fell=list.filter(x=>!alive(x));
   if(fell.length){say(fell.map(x=>x.name).join('と')+'は倒れた！');tone(200,0,0.5,0.06,'triangle',70);await wait()}
 }
@@ -320,7 +411,11 @@ function hitOne(u,x,s,mul){
     // 引き出し・ひるみ
     let fl=s.flinch||0;
     if(s.pull&&x.row==='back'){x.row='front';fl=s.flinchPulled??fl;layout()}
-    if(!x.noFlinch&&!x.flinch&&Math.random()<fl){x.flinch=1;setTimeout(()=>pop(x,'ひるんだ','miss'),250)}
+    if(x.charge)fl*=x.d.big.flinchMul||1;
+    if(!x.noFlinch&&!x.flinch&&Math.random()<fl){
+      x.flinch=1;setTimeout(()=>pop(x,'ひるんだ','miss'),250);
+      if(x.charge){x.charge=0;x.stopped=1} // ためていた大技は中止
+    }
   }
   if(s.heal)heal(x,Math.round(s.heal*mul));
   if(s.gauge){addGauge(x,s.gauge);pop(x,'ゲージ+'+s.gauge,'heal')}
@@ -335,7 +430,7 @@ function addBuff(u,b){
   u.buffs=u.buffs.filter(x=>x.stat!==b.stat||(x.mul>1)!==(b.mul>1));u.buffs.push({...b,left:b.turns});
   pop(u,STAT[b.stat]+(b.mul>1?'↑':'↓'),b.mul>1?'heal':'miss');
 }
-function fall(u){u.hp=0;u.buffs=[];u.guard=null;u.taunt=0;u.flinch=0;u.noFlinch=0;u.cmd=null}
+function fall(u){u.hp=0;u.buffs=[];u.guard=null;u.taunt=0;u.flinch=0;u.noFlinch=0;u.charge=0;u.stopped=0;u.cmd=null}
 
 // ===== 必殺技のタイミング入力 =====
 // 左右に動くバーを、画面のどこかをタップ（PCはスペースかEnter）して止める。倍率を返す
@@ -364,7 +459,7 @@ function timing(name){
 
 // ===== 勝ち負け =====
 function finish(win){
-  refresh();say(win?'敵をぜんぶ倒した！':'前に出られる仲間がいない…');
+  phase='';setAuto(0);refresh();say(win?'敵をぜんぶ倒した！':'前に出られる仲間がいない…');
   if(win)[523,659,784,1046].forEach((f,i)=>tone(f,i*0.12,0.5,0.06));else tone(300,0,0.9,0.06,'triangle',110);
   ui.panel.replaceChildren();
   const box=el('bt-result '+(win?'win':'lose')),row=el('bt-row');
@@ -374,7 +469,7 @@ function finish(win){
 
 // ===== 開く・閉じる =====
 function show(){open=1;audioInit();AC?.resume?.();root.style.display='flex';showSelect()}
-function close(){open=0;session++;hurry=null;targeting=null;stopBar=null;root.style.display='none';root.replaceChildren()}
+function close(){open=0;session++;phase='';auto=0;hurry=null;targeting=null;stopBar=null;root.style.display='none';root.replaceChildren()}
 document.getElementById('battleStart').addEventListener('click',show);
 // バトル中のキー操作が、町のほう（js/game.js）に伝わらないようにする
 addEventListener('keydown',e=>{

@@ -18,6 +18,7 @@
 #battle .bt-go{background:#c0453a;border-color:#7d2a22;color:#fff}
 .bt-go .bt-bn{font-size:18px}
 .bt-item{background:#e3efe0}.bt-swap{background:#e2eaf4}.bt-back{background:#e9e2d4}
+.bt-auto{min-width:84px}
 #battle .bt-ult.ready{background:#e8b53a;border-color:#8a5a10}
 .bt-type{display:inline-block;padding:0 5px;border-radius:6px;font-size:10px;font-weight:700;line-height:15px;color:#fff}
 .bt-type.ka{background:#a8452f}.bt-type.na{background:#3f5a86}
@@ -61,7 +62,17 @@
 .bt-hp div,.bt-ga div{height:100%;background:#5fa84e;transition:width .3s}
 .bt-unit.low .bt-hp div{background:#d2533f}
 .bt-ga{height:5px}.bt-ga div{background:#d9a52c}
+/* 必殺技が使える仲間は光らせる */
 .bt-unit.full .bt-ga{outline:2px solid #ffe28a}
+.bt-unit.full .bt-body{border-color:#ffe28a;animation:bt-glow .8s infinite alternate}
+/* カードの札：「おまかせ」か、指示した技の名前 */
+.bt-tag{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:1;max-width:100%;padding:1px 7px;border-radius:9px;background:#fbf4e4e0;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
+.bt-tag:empty,.bt-bench .bt-tag{display:none}
+.bt-unit.ordered .bt-tag{background:#c0453a;color:#fff;font-size:12px}
+/* 大技をためている敵 */
+.bt-unit.charge{background:#c0453a55;border-color:#c0453a;animation:bt-blink .45s infinite alternate}
+.bt-unit.charge .bt-body{animation:bt-charge .45s infinite alternate}
+.bt-unit.charge .bt-st{color:#fff;background:#c0453a;border-radius:6px;padding:0 6px}
 .bt-hpn{font-size:11px;font-weight:700}
 .bt-st{min-height:14px;font-size:11px;font-weight:700;color:#3b2a5c;white-space:nowrap}
 .bt-unit.dead{opacity:.4}
@@ -71,6 +82,8 @@
 .bt-unit.go .bt-body{transform:translateY(-8px);transition:transform .15s}
 .bt-unit.hit .bt-body{animation:bt-hit .3s}
 @keyframes bt-blink{to{border-color:#ffe28a}}
+@keyframes bt-glow{from{box-shadow:0 0 4px 1px #ffd95e}to{box-shadow:0 0 16px 7px #ffd95e}}
+@keyframes bt-charge{from{transform:scale(1);box-shadow:0 0 4px 2px #ff5a3c}to{transform:scale(1.07);box-shadow:0 0 18px 8px #ff5a3c}}
 @keyframes bt-hit{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
 .bt-pop{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:2;font-size:19px;font-weight:700;color:#fff;white-space:nowrap;pointer-events:none;text-shadow:0 0 4px #000,0 0 4px #000,0 1px 3px #000;animation:bt-pop .9s ease-out forwards}
 .bt-pop.big{color:#ffd95e;font-size:22px}.bt-pop.heal{color:#b9f5a8}.bt-pop.miss{color:#cfd6ee}
@@ -93,8 +106,8 @@
 .bt-row{flex:1;min-height:0;display:flex;gap:8px}
 .bt-grid{flex:1 1 40%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px}
 .bt-grid:first-child{flex-basis:56%}
-.bt-grid .wide{grid-column:1/-1}
-.bt-plan{flex:1 1 40%;display:flex;flex-direction:column;justify-content:center;gap:3px;font-size:14px;font-weight:700}
+.bt-main .bt-go{flex:3}.bt-main .bt-go .bt-bn{font-size:28px;letter-spacing:.15em}.bt-main .bt-go .bt-bd{font-size:13px}
+.bt-main .bt-item{flex:1}
 .bt-targets .bt-btn{flex:1}
 .bt-target{border-bottom:8px solid var(--c)}
 
@@ -121,4 +134,11 @@
   .bt-tab{padding:2px}.bt-tab .bt-bn{font-size:13px}
   .bt-panel{height:124px}.bt-bd{font-size:10px}.bt-panel .bt-btn{min-height:44px;padding:2px 4px}
   .bt-field{gap:8px}
+}
+
+/* --- 背の低い画面（Safari のバーが出ている横画面など）では、札が名前にかぶらないように詰める --- */
+@media (max-height:360px){
+  .bt-tag,.bt-unit.ordered .bt-tag{top:15px;padding:0 6px;font-size:11px;line-height:14px}
+  .bt-bench .bt-unit{min-height:30px;padding:0 4px}
+  .bt-front .bt-unit{gap:1px}
 }
