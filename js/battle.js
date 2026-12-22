@@ -213,16 +213,16 @@ function command(){
   const u=liveFront().find(u=>!u.cmd);
   if(u)orderFor(u);else if(review)confirmOrders();else resolve();
 }
-// 「おまかせ」のあとの確認。仲間を選ぶと選び直せて、「すすむ」で行動が始まる
+// 「おまかせ」のあとの確認。仲間を選ぶと選び直せて、「攻撃開始」で行動が始まる
 function confirmOrders(){
   refresh();
   const team=liveFront(),big=liveEnemies().find(e=>e.charge);
   if(tip&&tip.skill&&!team.some(u=>u.cmd.label===tip.skill))sayTip();
-  else say(big?`${big.name}が大技をためている！`:'これでいい？');
+  else say(big?`${big.name}が大技をためている！`:'攻撃開始');
   const row=el('bt-row bt-targets');
   team.forEach(u=>{const b=btn('bt-target',u.name,u.cmd.label,()=>orderFor(u));b.style.setProperty('--c',u.d.color);row.append(b)});
   if(!story)row.append(itemButton());
-  row.append(btn('bt-go bt-start','すすむ','これで戦う',resolve));
+  row.append(btn('bt-go bt-start','攻撃開始','',resolve));
   panel('変えたい仲間をタップすると選び直せる',row);
 }
 // 仲間1人の行動を選ぶ。選び終わった仲間も、カードをタップするか「もどる」で選び直せる
@@ -239,7 +239,7 @@ function orderFor(u){
     ...(review?[btn('bt-back','もどる','変えない',command)]
       :allies.length>1?[btn('bt-back','もどる','前の仲間へ',i?()=>orderFor(team[i-1]):null)]:[]));
   // 「おまかせ」はいつも右の端。この仲間と、まだ選んでいない仲間をまとめて任せて、確認の画面に進む。
-  // 「すすむ」が同じ場所に出るので、続けて押されないように guardTap をはさむ
+  // 「攻撃開始」が同じ場所に出るので、続けて押されないように guardTap をはさむ
   const rest=team.filter(x=>x===u||!x.cmd);
   const row=el('bt-row');row.append(skills,side,btn('bt-omakase','おまかせ',rest.length<2?'自分で戦う':rest.length===team.length?'みんな':`残り${rest.length}人`,
     ()=>{rest.forEach(x=>x.cmd={kind:'auto',label:'おまかせ'});review=1;guardTap();command()}));
