@@ -66,8 +66,8 @@ const BATTLE_DATA={
   // ----- 必殺技ゲージ -----
   gauge:{
     max:100,
-    onAct:25,           // 技を使ったとき
-    onDamaged:15,       // ダメージを受けたとき
+    onAct:16,           // 技を使ったとき
+    onDamaged:8,        // ダメージを受けたとき
   },
 
   // ----- 必殺技のタイミング入力 -----
@@ -85,9 +85,9 @@ const BATTLE_DATA={
   // ----- 主人公の道具（1ターンに1回。選ぶとすぐ効く） -----
   // use：'alive' 倒れていない仲間（控えも可）／'fallen' 倒れた仲間（控えも可）／'front' 前の倒れていない仲間
   items:[
-    {id:'heal',  name:'薬草茶',  desc:'HPを70回復',             count:4,use:'alive', heal:70},
-    {id:'revive',name:'気つけの鈴',desc:'倒れた仲間がHP半分で復活',count:2,use:'fallen',revive:0.5},
-    {id:'speed', name:'追い風の札',desc:'3ターン 素早さ1.5倍',    count:3,use:'front', buff:{stat:'spd',mul:1.5,turns:3}},
+    {id:'heal',  name:'薬草茶',  desc:'HPを50回復',             count:2,use:'alive', heal:50},
+    {id:'revive',name:'気つけの鈴',desc:'倒れた仲間がHP3割で復活',count:1,use:'fallen',revive:0.3},
+    {id:'speed', name:'追い風の札',desc:'3ターン 素早さ1.5倍',    count:2,use:'front', buff:{stat:'spd',mul:1.5,turns:3}},
   ],
 
   // ----- 仲間 -----
@@ -179,13 +179,13 @@ const BATTLE_DATA={
         {name:'あやしい光',target:'enemy',power:9,buff:{stat:'atk',mul:0.7,turns:3},weight:1},
         {name:'火を分ける',target:'ally',heal:40,weight:1},
       ]},
-    nushi:{name:'淵のぬし',type:'ナゴリ',color:'#3d5a73',hp:590,atk:50,def:21,spd:13,row:'front',actions:2,
+    nushi:{name:'淵のぬし',type:'ナゴリ',color:'#3d5a73',hp:610,atk:50,def:21,spd:13,row:'front',actions:2,
       skills:[
         {name:'尾でなぐ',target:'enemies',power:16,weight:2},
         {name:'かみつく',target:'enemy',power:21,weight:3},
         {name:'うなり声',target:'self',buff:{stat:'atk',mul:1.3,turns:3},weight:1},
       ],
-      big:{name:'淵の大波',target:'enemies',power:30,tell:'大きく息を吸いこんだ！',first:3,every:4,flinchMul:1.5}},
+      big:{name:'淵の大波',target:'enemies',power:30,tell:'大きく息を吸いこんだ！',first:3,every:4,flinchMul:1}},
   },
 
   // ----- 戦う相手の組み合わせ（1〜3体）。いちばん上が最初に選ばれている -----
