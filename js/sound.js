@@ -36,19 +36,24 @@ const SFX={
   mew:()=>{tone(820,0,0.16,0.035,'triangle',980);tone(980,0.14,0.3,0.035,'triangle',620)}, // 子ねこの声
   rustle:()=>{noise(0,0.09,0.22,4200);noise(0.13,0.14,0.28,3400)}, // かさ、と紙の音
   plop:()=>{tone(380,0,0.16,0.09,'sine',900);noise(0.02,0.3,0.12,1300);tone(620,0.16,0.14,0.04,'sine',1100)}, // 水に落ちる
+  lid:()=>{tone(150,0,0.14,0.05,'sine',85);noise(0,0.07,0.05,600)}, // カバンのふたが、ぱたんと閉じる
+  tick:()=>noise(0,0.07,0.13,4200), // 紙の星の角が、ぴくっと動く
   splash:()=>tone(300,0,0.35,0.05,'sine',90),
 };
 function sfx(k){if(AC&&soundOn)SFX[k]()}
 // 環境音（毎フレーム呼ばれる）
+// ambTo を 0 にすると、町の音がしずかに消える。1 で元に戻る（js/peek.js）
+let ambMul=1,ambTo=1;
 function ambient(dt){
+  const ad=dt/PEEK_T.hush;ambMul=ambTo>ambMul?Math.min(ambTo,ambMul+ad):Math.max(ambTo,ambMul-ad);
   if(!amb)return;let v=0,mode='';
   if(phase===0){ // 昼は水車の音
     const d=Math.hypot(P.x-8.5,P.y-24.5);mode='wheel';
     v=Math.max(0,1-d/10)*0.14*(0.5+0.5*Math.abs(Math.sin(wheelA*4)));
   }else if(phase===2){ // 夜は近い水音
     const d=Math.abs(P.y-20.9);mode='water';v=Math.max(0,1-d/7)*0.09;
-    dripT-=dt;if(dripT<0&&d<4){dripT=0.6+Math.random()*1.4;tone(700+Math.random()*500,0,0.12,0.025*(1-d/4)+0.005,'sine',300)}
+    dripT-=dt;if(dripT<0&&d<4&&ambMul===1){dripT=0.6+Math.random()*1.4;tone(700+Math.random()*500,0,0.12,0.025*(1-d/4)+0.005,'sine',300)}
   }
   if(mode!==amb.mode){amb.mode=mode;if(mode==='wheel'){amb.f.type='lowpass';amb.f.frequency.value=320}else if(mode==='water'){amb.f.type='bandpass';amb.f.frequency.value=1100;amb.f.Q.value=0.6}}
-  amb.gn.gain.setTargetAtTime(soundOn?v:0,AC.currentTime,0.08);
+  amb.gn.gain.setTargetAtTime(soundOn?v*ambMul:0,AC.currentTime,0.08);
 }

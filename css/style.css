@@ -37,6 +37,8 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #black.on{opacity:1;pointer-events:auto;transition:none}
 #black.on~#dlg{background:none;border-color:transparent;box-shadow:none;color:#fbf4e4;text-align:center;bottom:36%}
 #black.on~#dlg #dt.nar{color:#e6dccb}
+/* カバンの大写し（js/peek.js）。ボタンより手前、会話ウィンドウより奥に重なる */
+#peek{position:fixed;inset:0;width:100%;height:100%;display:none;opacity:0;cursor:pointer}
 /* 選ぶ画面（手がかりのボタン）。会話ウィンドウの中、セリフの上に出る。左2列が手がかり、右の細い列が「やめておく」 */
 #dc{display:none}
 #dlg.ask #dc{display:grid;grid-template-columns:1fr 1fr auto;grid-auto-rows:minmax(52px,auto);gap:8px;margin-bottom:10px}

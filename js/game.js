@@ -56,7 +56,7 @@ function reveal(){AI.temp=1;ST.st=3;ST.t=0;revealT=0;burst(AI.x,AI.y-0.5,24);sfx
 
 // ===== 操作（キーボード・タッチ） =====
 const key={};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();key[k]=1;if(e.key===' '||e.key==='Enter'){e.preventDefault();action()}if(k==='t')advance();if(k==='f'){const v=DIRV[P.dir];throwStar(v[0],v[1])}});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();key[k]=1;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!(e.repeat&&PK.on))action()}if(k==='t')advance();if(k==='f'){const v=DIRV[P.dir];throwStar(v[0],v[1])}});
 addEventListener('keyup',e=>{key[e.key.toLowerCase()]=0});
 const joy={on:0,id:null,ox:0,oy:0,dx:0,dy:0};
 const fl={on:0,id:null,x:0,y:0,t:0};
@@ -101,7 +101,7 @@ function showLine(s){
   dn.style.display=name?'':'none';dn.innerHTML=esc(name)+(ex?'<small>'+esc(ex)+'</small>':'');
   dt.className=name?'':'nar';dt.innerHTML=esc(txt).replace(/／/g,'<br>');dlg.style.display='block';
 }
-function nextDlg(){if(fxRun||asking)return;qi++;step()}
+function nextDlg(){if(peekTap()||fxRun||asking)return;qi++;step()}
 dlg.addEventListener('pointerdown',e=>{e.stopPropagation();nextDlg()});
 act.addEventListener('click',()=>action());
 
@@ -235,5 +235,6 @@ function frame(ts){
   if(a!==area){area=a;hud.textContent='ヒオリの町　'+a}
   if(started)ambient(dt); // 町の環境音は、町を始めてから（バトル試作では鳴らさない）
   render(dt); // 描画（js/draw.js）
+  peekUpdate(dt); // カバンの大写し（js/peek.js）
   requestAnimationFrame(frame);
 }

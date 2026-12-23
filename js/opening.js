@@ -63,5 +63,5 @@ function openUpdate(){
 // ===== 演出（台本の「@名前」） =====
 Object.assign(FX,{
   lights:done=>{blackBox.classList.remove('on');setTimeout(done,1100)}, // 黒い画面が明るくなる
-  rustle:done=>{sfx('rustle');setTimeout(done,700)}, // かさ、と紙の音
+  rustle:done=>{sfx('rustle');burst(P.x,P.y-0.5,5,'255,250,235');setTimeout(done,700)}, // かさ、と紙の音（音を消していても分かるように、小さな粒も出す）
 });
