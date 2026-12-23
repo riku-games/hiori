@@ -158,7 +158,7 @@ function person(n,isP){
     cx.strokeStyle='#7d5432';cx.lineWidth=2;cx.beginPath();cx.moveTo(lx+4,ly-6);cx.lineTo(lx+9,ly-12);cx.stroke();
     cx.fillStyle='#cfe8f6aa';cx.strokeStyle='#5b3c22';cx.lineWidth=1.5;cx.beginPath();cx.arc(lx,ly,5,0,7);cx.fill();cx.stroke();
   }
-  if(isP&&ST.st===0){
+  if(isP&&ST.st===0&&F.op!==2){ // 噴水に落としてから戻ってくるまでは、手元に無い
     const sx=f===3?-14:14;cx.save();cx.translate(sx,-14);cx.rotate(time*0.6);cx.fillStyle='#fbfaf6';cx.strokeStyle='#8a7a62';cx.lineWidth=1;
     for(let i=0;i<4;i++){cx.rotate(Math.PI/2);cx.beginPath();cx.moveTo(0,0);cx.lineTo(6,-2);cx.lineTo(2,-6);cx.closePath();cx.fill();cx.stroke()}cx.restore();
     if(phase===2)GLOW.push([x+sx,y-bob-14,20+Math.sin(time*2)*3,'210,225,255',0.4]);
@@ -219,8 +219,9 @@ function drawStar(){
   if(ST.st===0)return;
   for(let i=0;i<ST.trail.length;i++){const [tx,ty]=ST.trail[i];cx.fillStyle=`rgba(255,255,255,${i/ST.trail.length*0.35})`;cx.beginPath();cx.arc(tx*T,ty*T,2+i/ST.trail.length*2,0,7);cx.fill()}
   const x=ST.x*T,y=ST.y*T;
+  cx.save();if(ST.st===4)cx.globalAlpha=ST.a; // 噴水に沈むとき
   cx.fillStyle='#0002';cx.beginPath();cx.ellipse(x,y+16,6,2.5,0,0,7);cx.fill();
-  cx.save();cx.translate(x,y);cx.rotate(time*18);cx.fillStyle='#fbfaf6';cx.strokeStyle='#8a7a62';cx.lineWidth=1;
+  cx.translate(x,y);cx.rotate(time*18);cx.fillStyle='#fbfaf6';cx.strokeStyle='#8a7a62';cx.lineWidth=1;
   for(let i=0;i<6;i++){cx.rotate(Math.PI/3);cx.beginPath();cx.moveTo(0,0);cx.lineTo(8,-2.5);cx.lineTo(3,-8);cx.closePath();cx.fill();cx.stroke()}
   cx.restore();
   if(phase>0)GLOW.push([x,y,22,'210,225,255',0.45]);

@@ -32,6 +32,11 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #dn small{font-size:11px;opacity:.75;margin-left:8px;font-weight:500}
 #dt.nar{color:#6b5a4a}
 #dlg i{position:absolute;right:16px;bottom:6px;font-style:normal;font-size:13px;opacity:.6}
+/* 始まりの場面の黒い画面。出ている間（on）は、会話ウィンドウの枠を消して文字だけにする */
+#black{position:fixed;inset:0;background:#0b0908;opacity:0;pointer-events:none;transition:opacity 1s}
+#black.on{opacity:1;pointer-events:auto;transition:none}
+#black.on~#dlg{background:none;border-color:transparent;box-shadow:none;color:#fbf4e4;text-align:center;bottom:36%}
+#black.on~#dlg #dt.nar{color:#e6dccb}
 /* 選ぶ画面（手がかりのボタン）。会話ウィンドウの中、セリフの上に出る。左2列が手がかり、右の細い列が「やめておく」 */
 #dc{display:none}
 #dlg.ask #dc{display:grid;grid-template-columns:1fr 1fr auto;grid-auto-rows:minmax(52px,auto);gap:8px;margin-bottom:10px}

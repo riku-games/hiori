@@ -8,7 +8,9 @@
 // s2〜s7：台本の段階2〜7が済んだ
 // c：夜の町でアイデを追いかける場面の進み具合（s3 と s4 の間。0 屋台の裏へ、1 噴水へ、2 右の橋へ、3 済んだ。js/chase.js）
 // s8：アイデとの最初のバトルに勝った　ua/ub：次の行き先のお知らせを出した
-const F0=()=>({boy:0,deshi:0,kami:0,s2:0,s3:0,c:0,s4:0,q1:0,s5:0,s6:0,s7:0,s8:0,ua:0,ub:0});
+// op：始まりの場面の進み具合（0 まだ、1 A1 の途中、2 A1 が済んだ、3 A2 の途中、4 A2 も済んだ。js/opening.js）
+// a3_名前：星のことを聞いた（A3）相手。lantern 提灯運び　kami 紙すき職人　granny おばあさん
+const F0=()=>({op:0,a3_lantern:0,a3_kami:0,a3_granny:0,boy:0,deshi:0,kami:0,s2:0,s3:0,c:0,s4:0,q1:0,s5:0,s6:0,s7:0,s8:0,ua:0,ub:0});
 let F=F0();
 const nerioName=()=>F.deshi?'ネリオ':'染め物職人';
 
@@ -78,12 +80,16 @@ function memoSeq(){
   const k=F.s8?'s8':F.s7?'s7':F.s6?'s6':F.s5?'s5':F.s4?'s4':
     F.s2&&F.s3?(F.c>=3?'granny':F.c===2?'cry':'chase'):
     F.boy&&F.deshi?(F.s2?'star':'post'):
-    F.boy?'deshi':'first';
+    F.boy?'deshi':
+    // 星が戻ってきたら、まず星のことを聞く。だれか1人と話が進んだら、少年の案内に変わる
+    F.op>=4&&!(F.deshi||F.kami||F.a3_lantern||F.a3_kami||F.a3_granny)?'open':'first';
   return[MEMO[k]];
 }
 
 // 町の人に話しかけたとき：[セリフ, 話し終わったときにすること] を返す
 function talkSeq(id){
+  // 星のことを聞く（A3）：最初の1回だけ、いつものセリフの前に出す
+  if(A3[id]&&!F['a3_'+id])return[A3[id],()=>{F['a3_'+id]=1;const [s,e]=talkSeq(id);run(s,e)}];
   const day=phase===0,night=phase===2;
   switch(id){
   case 'lantern':return day?[LANTERN_D]:[LANTERN_N];
@@ -124,7 +130,8 @@ function objSeq(o){
 
 // ===== 演出 =====
 // 台本の「@名前」の行で呼ばれる。終わったら done() を呼ぶと、次のセリフに進む
-// 追いかけの場面の演出（flee・cat_slip など）は js/chase.js で足している
+// 追いかけの場面の演出（flee・cat_slip など）は js/chase.js で、
+// 始まりの場面の演出（lights・rustle）は js/opening.js で足している
 const FX={
   vanish:done=>{AI.temp=0;burst(AI.x,21,14,'170,210,255');sfx('splash');setTimeout(()=>{F.s3=1;chk();done()},900)},
   towel:done=>{bag.style.display='block';showToast('古い手ぬぐいを手に入れた');setTimeout(done,700)},

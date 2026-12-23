@@ -12,10 +12,11 @@ let phase=0;
 let N=ND; // いまの時間帯にいる町の人（昼は ND、夕方・夜は NN）
 
 // ===== 主人公・アイデ・紙の星などの状態 =====
-const P={x:18.5,y:18.2,dir:2,step:0};
+const START={x:18,y:14.4,dir:0}; // はじめの位置：噴水のすぐ前で、噴水のほうを向く
+const P={...START,step:0};
 // 水路の子（アイデ）：夜の水車のそば
 const AI={x:8.6,y:22.7,a:0,arm:0,face:2,temp:0};
-const ST={st:0,x:0,y:0,vx:0,vy:0,t:0,trail:[]}; // st 0手元 1飛ぶ 2戻る 3当たった
+const ST={st:0,x:0,y:0,vx:0,vy:0,t:0,trail:[]}; // st 0手元 1飛ぶ 2戻る 3当たった 4噴水に落ちる（js/opening.js。a はこのときの濃さ）
 const GR={on:0,t:0,done:null,held:0,sx:0,sy:0};
 let soundOn=1;
 
@@ -24,22 +25,26 @@ const tb=document.getElementById('tb'),hud=document.getElementById('hud'),fade=d
 function setPhase(p){phase=p;N=p===0?ND:NN;tb.textContent=PH[p].next;placeNPCs()}
 let switching=0;
 function advance(){
-  if(switching||dlgOpen||!started||revealT>=0)return;switching=1;
+  if(switching||dlgOpen||!started||revealT>=0||openWait())return;switching=1;
   const np=(phase+1)%3;fade.textContent=PH[np].msg;fade.style.opacity=1;
   setTimeout(()=>{setPhase(np);fade.style.opacity=0;setTimeout(()=>switching=0,500)},900);
 }
 tb.addEventListener('click',advance);
 const toast=document.getElementById('toast');let toastT=0;
 function showToast(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>toast.style.opacity=0,2600)}
+// 操作の案内：hideToast を呼ぶまで消えないお知らせ
+function showGuide(t){showToast(t);clearTimeout(toastT)}
+function hideToast(){clearTimeout(toastT);toast.style.opacity=0}
 snd.addEventListener('click',()=>{soundOn=!soundOn;snd.textContent=soundOn?'音 オン':'音 オフ'});
 bag.addEventListener('click',()=>{if(!dlgOpen&&started)run(TOWEL_INFO)});
 // メモ：紙の星が飛んでいく間と、水路の子が見つかって話しはじめるまでは開かない（S3 の会話が始まらなくなるのを防ぐ）
-memoBtn.addEventListener('click',()=>{if(!dlgOpen&&started&&!switching&&ST.st!==1&&!AI.temp)run(memoSeq())});
+memoBtn.addEventListener('click',()=>{if(!dlgOpen&&started&&!switching&&ST.st!==1&&!AI.temp&&!openWait())run(memoSeq())});
 
 // ===== 紙の星 =====
 function throwStar(dx,dy){
   if(ST.st!==0||dlgOpen||!started||switching)return;
   const l=Math.hypot(dx,dy);if(l<0.01)return;
+  if(openThrow(dx))return; // 始まりの場面（js/opening.js）：噴水へ落ちる・まだ投げられない
   ST.st=1;ST.x=P.x;ST.y=P.y-0.45;ST.vx=dx/l*11;ST.vy=dy/l*11;ST.t=0;ST.trail=[];
   P.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);
 }
@@ -57,7 +62,7 @@ const joy={on:0,id:null,ox:0,oy:0,dx:0,dy:0};
 const fl={on:0,id:null,x:0,y:0,t:0};
 cv.addEventListener('pointerdown',e=>{
   if(dlgOpen)return;
-  if(e.clientX<innerWidth*0.55){if(!joy.on){joy.on=1;joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.dx=joy.dy=0;cv.setPointerCapture(e.pointerId)}}
+  if(e.clientX<innerWidth*0.55){if(!joy.on&&!openWait()){joy.on=1;joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.dx=joy.dy=0;cv.setPointerCapture(e.pointerId)}}
   else if(!fl.on){fl.on=1;fl.id=e.pointerId;fl.x=e.clientX;fl.y=e.clientY;fl.t=performance.now();cv.setPointerCapture(e.pointerId)}
 });
 function flEnd(e){
@@ -145,11 +150,13 @@ function findNear(){
   return best;
 }
 const faceTo=(n,x,y)=>{n.face=Math.abs(n.x-x)>Math.abs(n.y-y)?(n.x>x?3:1):(n.y>y?0:2)};
+// 町の人 n と話す
+function talkTo(n){faceTo(n,P.x,P.y);const [s,e]=talkSeq(n.id);run(s,e)}
 function action(){
   if(!started||switching)return;
   if(dlgOpen){nextDlg();return}
   if(!near||performance.now()-dlgClosedAt<700||revealT>=0)return;
-  if(near.t==='n'){const n=near.o;faceTo(n,P.x,P.y);const [s,e]=talkSeq(n.id);run(s,e)}
+  if(near.t==='n'){if(F.op===2){faceTo(near.o,P.x,P.y);openReturn(near.o)}else talkTo(near.o)} // 星が戻る前なら、先に A2
   else if(near.t==='a'){faceTo(AI,P.x,P.y);const [s,e]=aideSeq();run(s,e)}
   else{const r=objSeq(near.o);if(r)run(r[0],r[1])}
 }
@@ -188,15 +195,15 @@ function frame(ts){
   if(phase===0)wheelA+=dt*0.8;
   // 移動
   let mx=0,my=0;
-  if(!dlgOpen&&started&&!switching){
+  if(!dlgOpen&&started&&!switching&&!openWait()){
     if(key.arrowleft||key.a)mx-=1;if(key.arrowright||key.d)mx+=1;if(key.arrowup||key.w)my-=1;if(key.arrowdown||key.s)my+=1;
     if(joy.on){mx+=joy.dx;my+=joy.dy}
   }
   let l=Math.hypot(mx,my);moving=l>0.15;
-  if(moving){if(l>1){mx/=l;my/=l}const sp=4.2*dt;
+  if(moving){if(l>1){mx/=l;my/=l}const sp=4.2*dt,ox=P.x,oy=P.y;
     const nx=P.x+mx*sp;if(!blocked(nx,P.y))P.x=nx;
     const ny=P.y+my*sp;if(!blocked(P.x,ny))P.y=ny;
-    P.dir=Math.abs(mx)>Math.abs(my)?(mx>0?1:3):(my>0?2:0);P.step+=dt}
+    P.dir=Math.abs(mx)>Math.abs(my)?(mx>0?1:3):(my>0?2:0);P.step+=dt;OP.walk+=Math.hypot(P.x-ox,P.y-oy)}
   // 紙の星
   if(ST.st===1||ST.st===2){ST.t+=dt;ST.trail.push([ST.x,ST.y]);if(ST.trail.length>8)ST.trail.shift();
     if(ST.st===1){ST.x+=ST.vx*dt;ST.y+=ST.vy*dt;ST.vx*=0.985;ST.vy*=0.985;
@@ -220,8 +227,9 @@ function frame(ts){
     if(!GR.held&&GR.t>0.8){GR.held=1;sfx('grip');burst(AI.x,AI.y+0.4,16,'255,225,170')}
     if(GR.t>2.7){GR.on=0;GR.held=0;AI.arm=0;const d=GR.done;GR.done=null;d&&d()}}
   chaseUpdate(dt); // 夜の追いかけの場面（js/chase.js）
+  openUpdate(); // 始まりの場面（js/opening.js）
   // 近くの人・物と、画面左上の場所の表示
-  near=dlgOpen?null:findNear();
+  near=dlgOpen||openWait()?null:findNear();
   act.disabled=!near;act.textContent=near&&near.t==='o'?'調べる':'話す';
   const a=(P.y>20.5?'工房の通り':'広場')+'　'+PH[phase].name+(F.s7?'　仲間：アイデ':'');
   if(a!==area){area=a;hud.textContent='ヒオリの町　'+a}

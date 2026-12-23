@@ -28,18 +28,23 @@ const resetBtn=document.getElementById('reset');
 // セーブの中身 d を読みこんで、ゲームを動かしはじめる
 function start(d){
   d=d||{};
-  if(d.F)F=Object.assign(F0(),d.F);
+  if(d.F){
+    F=Object.assign(F0(),d.F);
+    // 始まりの場面ができる前のセーブ：調査が始まっていたら、A1・A2 は済んだことにする。もう話した相手の A3 も出さない
+    if(d.F.op===undefined&&Object.values(d.F).some(v=>v)){F.op=4;if(F.kami)F.a3_kami=1;if(F.s4)F.a3_granny=1}
+  }
   if(F.s4||F.s5||F.s6||F.s7||F.s8)F.c=3; // 追いかけの場面ができる前のセーブ：先へ進んでいたら、済んだことにする
-  if(typeof d.phase==='number')setPhase(d.phase%3);else setPhase(0);
+  const fresh=F.op<2; // A1 がまだなら、昼の噴水の前から始める
+  if(typeof d.phase==='number'&&!fresh)setPhase(d.phase%3);else setPhase(0);
   if(d.soundOn===false||d.soundOn===0){soundOn=0;snd.textContent='音 オフ'}
-  if(typeof d.px==='number'&&!blocked(d.px,d.py)){P.x=d.px;P.y=d.py;P.dir=d.dir|0}
+  if(!fresh&&typeof d.px==='number'&&!blocked(d.px,d.py)){P.x=d.px;P.y=d.py;P.dir=d.dir|0}
   // CSS で最初は隠してあるので、出すときは '' ではなく 'block' にする
   if(F.s4)bag.style.display='block';
-  if(F.boy||F.deshi||F.kami)resetBtn.style.display='block';
+  if(F.op||F.boy||F.deshi||F.kami)resetBtn.style.display='block';
   requestAnimationFrame(frame);
 }
-document.getElementById('start').addEventListener('click',()=>{started=1;audioInit();AC?.resume?.();document.getElementById('title').style.display='none'});
-resetBtn.addEventListener('click',()=>{F=F0();askMiss.fill(0);setPhase(0);P.x=18.5;P.y=18.2;P.dir=2;bag.style.display='none';chaseEnd();resetBtn.style.display='none';showToast('はじめからになった');saveLocal()});
+document.getElementById('start').addEventListener('click',()=>{started=1;audioInit();AC?.resume?.();document.getElementById('title').style.display='none';openStart()});
+resetBtn.addEventListener('click',()=>{F=F0();askMiss.fill(0);setPhase(0);Object.assign(P,START);openReset();bag.style.display='none';chaseEnd();resetBtn.style.display='none';showToast('はじめからになった');saveLocal()});
 
 // 起動
 if(hot?.ready)hot.ready(start);

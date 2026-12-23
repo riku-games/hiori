@@ -18,6 +18,14 @@ function tone(freq,t0,dur,vol,type='sine',f2){
   gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+0.03);gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+dur+0.05);
 }
+// 短いざらっとした音（紙や水しぶき用）。freq は音の高さの中心
+function noise(t0,dur,vol,freq){
+  if(!AC||!soundOn)return;const n=Math.floor(AC.sampleRate*dur),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(i/n*Math.PI);
+  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),gn=AC.createGain();
+  s.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=0.8;gn.gain.value=vol;
+  s.connect(f);f.connect(gn);gn.connect(AC.destination);s.start(AC.currentTime+t0);
+}
 // 効果音。sfx('名前') で鳴らす
 const SFX={
   reveal:()=>{tone(880,0,0.6,0.06);tone(1320,0.08,0.7,0.04)},
@@ -26,6 +34,8 @@ const SFX={
   join:()=>[523,659,784,1046].forEach((f,i)=>tone(f,i*0.12,0.5,0.06)),
   sleeve:()=>tone(262,0,1.8,0.05,'sine',392), // 袖がゆっくり、やさしく伸びる
   mew:()=>{tone(820,0,0.16,0.035,'triangle',980);tone(980,0.14,0.3,0.035,'triangle',620)}, // 子ねこの声
+  rustle:()=>{noise(0,0.09,0.22,4200);noise(0.13,0.14,0.28,3400)}, // かさ、と紙の音
+  plop:()=>{tone(380,0,0.16,0.09,'sine',900);noise(0.02,0.3,0.12,1300);tone(620,0.16,0.14,0.04,'sine',1100)}, // 水に落ちる
   splash:()=>tone(300,0,0.35,0.05,'sine',90),
 };
 function sfx(k){if(AC&&soundOn)SFX[k]()}
