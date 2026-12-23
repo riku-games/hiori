@@ -1,6 +1,6 @@
 // ===== 始まりの場面 =====
 // はじめて遊ぶときだけの場面。A1（カバンの底から紙の星が出てきて、噴水に落とす）→ 少し歩く → A2（星が戻ってくる）。
-// 進み具合はフラグ F.op。途中で閉じても、次はその続きから始まる。セリフは js/story-lines.js の A1・A1_SINK・A2・A2_BACK。
+// 進み具合はフラグ F.op。途中で閉じても、次はその続きから始まる（3 で閉じたときは 2 に戻り、A2 の最初から。js/save.js の start）。セリフは js/story-lines.js の A1・A1_SINK・A2・A2_BACK。
 //   0 まだ（黒い画面から）　1 噴水の前で、はじくのを待っている　2 A1 が済んで歩ける（星は手元にない）
 //   3 星が戻って、もう一度はじくのを待っている　4 A2 まで済んだ（ふつうに遊べる）
 
@@ -52,7 +52,8 @@ function openUpdate(){
   if(F.op===2&&OP.walk>=OPEN_WALK){openReturn();return}
   if(F.op===3&&OP.thrown&&ST.st===0){
     OP.thrown=0;
-    run(A2_BACK,()=>{F.op=4;const n=OP.then;OP.then=null;if(n)talkTo(n)});
+    // 最後にメモを開いて、次の行き先を見せる。閉じたら歩ける（先に話しかけた人がいれば、その会話へ続く）
+    run(A2_BACK,()=>run(memoSeq(),()=>{F.op=4;const n=OP.then;OP.then=null;if(n)talkTo(n)}));
     return;
   }
   // 操作の案内は、はじくまで出したままにする

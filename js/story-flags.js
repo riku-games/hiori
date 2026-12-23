@@ -82,7 +82,7 @@ function memoSeq(){
     F.boy&&F.deshi?(F.s2?'star':'post'):
     F.boy?'deshi':
     // 星が戻ってきたら、まず星のことを聞く。だれか1人と話が進んだら、少年の案内に変わる
-    F.op>=4&&!(F.deshi||F.kami||F.a3_lantern||F.a3_kami||F.a3_granny)?'open':'first';
+    F.op>=3&&!(F.deshi||F.kami||F.a3_lantern||F.a3_kami||F.a3_granny)?'open':'first';
   return[MEMO[k]];
 }
 
@@ -136,6 +136,7 @@ const FX={
   vanish:done=>{AI.temp=0;burst(AI.x,21,14,'170,210,255');sfx('splash');setTimeout(()=>{F.s3=1;chk();done()},900)},
   towel:done=>{bag.style.display='block';showToast('古い手ぬぐいを手に入れた');setTimeout(done,700)},
   grab:done=>{GR.on=1;GR.t=0;GR.held=0;GR.done=done;GR.sx=P.x;GR.sy=P.y;sfx('stretch')},
+  wait1:done=>setTimeout(done,1000), // 1秒の間
   wait2:done=>setTimeout(done,2000), // 2秒の間
   join:done=>{F.s7=1;showToast('アイデが仲間になった！');sfx('join');burst(AI.x,AI.y-0.5,30,'255,230,170');setTimeout(done,1400)},
 };

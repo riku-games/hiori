@@ -9,7 +9,8 @@ function audioInit(){
     for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     const src=AC.createBufferSource();src.buffer=b;src.loop=true;
     const f=AC.createBiquadFilter(),gn=AC.createGain();gn.gain.value=0;
-    src.connect(f);f.connect(gn);gn.connect(AC.destination);src.start();amb={f,gn,mode:''};
+    src.connect(f);f.connect(gn);const mf=AC.createBiquadFilter();mf.type='lowpass';mf.frequency.value=20000;
+    gn.connect(mf);mf.connect(AC.destination);src.start();amb={f,gn,mf,mode:''};
   }catch(e){AC=null}
 }
 function tone(freq,t0,dur,vol,type='sine',f2){
@@ -44,6 +45,8 @@ function sfx(k){if(AC&&soundOn)SFX[k]()}
 // 環境音（毎フレーム呼ばれる）
 // ambTo を 0 にすると、町の音がしずかに消える。1 で元に戻る（js/peek.js）
 let ambMul=1,ambTo=1;
+// 町の音を、こもらせて小さくする（1）・元に戻す（0）
+function muffle(on){ambTo=on?0.4:1;if(amb)amb.mf.frequency.setTargetAtTime(on?260:20000,AC.currentTime,0.15)}
 function ambient(dt){
   const ad=dt/PEEK_T.hush;ambMul=ambTo>ambMul?Math.min(ambTo,ambMul+ad):Math.max(ambTo,ambMul-ad);
   if(!amb)return;let v=0,mode='';

@@ -15,8 +15,8 @@
 <meta name="theme-color" content="#f6d79a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=4">
-<link rel="stylesheet" href="css/battle.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/battle.css?v=5">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -28,6 +28,7 @@
 <button id="act" disabled>話す</button>
 <div id="black"></div> <!-- 始まりの場面の黒い画面（js/opening.js） -->
 <canvas id="peek"></canvas> <!-- カバンの大写し（js/peek.js） -->
+<canvas id="memory"></canvas> <!-- おぼろげな記憶の映像（js/memory.js） -->
 <div id="dlg"><div id="dc"></div><div id="dn"></div><div id="dt"></div><i>タップで次へ</i></div>
 <div id="toast"></div>
 <div id="fade"></div>
@@ -47,17 +48,18 @@
 </div>
 <!-- 読みこむ順番が大事：あとのファイルは、前のファイルで作ったものを使う -->
 <!-- ?v=の番号は、公開ページで新旧のファイルが混ざらないようにするため。CSS か JS を変えて push するときは、上の CSS も合わせて全部同じ番号に1つ増やす -->
-<script src="js/town.js?v=4"></script>        <!-- 町のデータ（地図・建物・人の位置） -->
-<script src="js/story-lines.js?v=4"></script> <!-- 台本（セリフ） -->
-<script src="js/story-flags.js?v=4"></script> <!-- フラグと話の進み方・演出 -->
-<script src="js/game.js?v=4"></script>        <!-- ゲームの動き（操作・会話・移動・紙の星） -->
-<script src="js/sound.js?v=4"></script>       <!-- 音 -->
-<script src="js/draw.js?v=4"></script>        <!-- 描画 -->
-<script src="js/chase.js?v=4"></script>       <!-- 夜の町でアイデを追いかける場面 -->
-<script src="js/opening.js?v=4"></script>     <!-- 始まりの場面（紙の星が出てきて、戻ってくるまで） -->
-<script src="js/peek.js?v=4"></script>        <!-- カバンをのぞく演出（始まりの場面の A2） -->
-<script src="js/battle-data.js?v=4"></script> <!-- バトル試作のデータ（技・仲間・敵・倍率） -->
-<script src="js/battle.js?v=4"></script>      <!-- バトル試作の動き -->
-<script src="js/save.js?v=4"></script>        <!-- セーブと起動（いちばん最後） -->
+<script src="js/town.js?v=5"></script>        <!-- 町のデータ（地図・建物・人の位置） -->
+<script src="js/story-lines.js?v=5"></script> <!-- 台本（セリフ） -->
+<script src="js/story-flags.js?v=5"></script> <!-- フラグと話の進み方・演出 -->
+<script src="js/game.js?v=5"></script>        <!-- ゲームの動き（操作・会話・移動・紙の星） -->
+<script src="js/sound.js?v=5"></script>       <!-- 音 -->
+<script src="js/draw.js?v=5"></script>        <!-- 描画 -->
+<script src="js/chase.js?v=5"></script>       <!-- 夜の町でアイデを追いかける場面 -->
+<script src="js/opening.js?v=5"></script>     <!-- 始まりの場面（紙の星が出てきて、戻ってくるまで） -->
+<script src="js/peek.js?v=5"></script>        <!-- カバンをのぞく演出（始まりの場面の A2） -->
+<script src="js/memory.js?v=5"></script>      <!-- おぼろげな記憶の映像（あとの場面でも使う） -->
+<script src="js/battle-data.js?v=5"></script> <!-- バトル試作のデータ（技・仲間・敵・倍率） -->
+<script src="js/battle.js?v=5"></script>      <!-- バトル試作の動き -->
+<script src="js/save.js?v=5"></script>        <!-- セーブと起動（いちばん最後） -->
 </body>
 </html>

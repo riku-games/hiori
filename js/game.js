@@ -234,7 +234,7 @@ function frame(ts){
   const a=(P.y>20.5?'工房の通り':'広場')+'　'+PH[phase].name+(F.s7?'　仲間：アイデ':'');
   if(a!==area){area=a;hud.textContent='ヒオリの町　'+a}
   if(started)ambient(dt); // 町の環境音は、町を始めてから（バトル試作では鳴らさない）
-  render(dt); // 描画（js/draw.js）
+  if(!memFull)render(dt); // 描画（js/draw.js）。記憶の映像が全部おおっている間は休む
   peekUpdate(dt); // カバンの大写し（js/peek.js）
   requestAnimationFrame(frame);
 }
