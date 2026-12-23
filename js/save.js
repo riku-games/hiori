@@ -34,6 +34,7 @@ function start(d){
     if(d.F.op===undefined&&Object.values(d.F).some(v=>v)){F.op=4;if(F.kami)F.a3_kami=1;if(F.s4)F.a3_granny=1}
   }
   if(F.s4||F.s5||F.s6||F.s7||F.s8)F.c=3; // 追いかけの場面ができる前のセーブ：先へ進んでいたら、済んだことにする
+  if(F.s5||F.s6||F.s7||F.s8)F.b2=1; // B2（よけた手）ができる前のセーブ：ネリオの告白まで済んでいたら、済んだことにする
   if(F.op===3)F.op=2; // A2 の途中で閉じたら、A2 の最初から
   const fresh=F.op<2; // A1 がまだなら、昼の噴水の前から始める
   if(typeof d.phase==='number'&&!fresh)setPhase(d.phase%3);else setPhase(0);

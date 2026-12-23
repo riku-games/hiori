@@ -132,17 +132,30 @@ function post(o){ // 水路の杭。夜だけ布が結ばれている
   cx.fillStyle=c;cx.beginPath();cx.moveTo(x-4,y+6);cx.lineTo(x+4,y+6);cx.lineTo(x+14+sw,y+20);cx.lineTo(x+6+sw,y+22);cx.closePath();cx.fill();
   cx.fillStyle='#ffffff22';cx.fillRect(x-4,y+6,8,3);
 }
+function bed(o){ // 小さな花壇。石のふちの中に花
+  const x=o.x*T,y=o.y*T,w=o.w*T,h=o.h*T,C=['#e8b93c','#e07a8a','#fbf4e4','#9a78c8'];
+  cx.fillStyle='#0003';cx.fillRect(x+3,y+h-4,w-2,6);
+  cx.fillStyle='#b3a48c';rr(x+1,y+4,w-2,h-5,6);cx.fill();cx.strokeStyle='#8a7a62';cx.lineWidth=1.5;cx.stroke();
+  cx.fillStyle='#5e4630';rr(x+6,y+8,w-12,h-15,4);cx.fill();
+  for(let i=0;i<o.w*5;i++){
+    const fx=x+10+i*(w-20)/(o.w*5-1),fy=y+11+hash(i,o.x)*8,sw=Math.sin(time*1.6+i)*0.8;
+    cx.strokeStyle='#5a8a48';cx.lineWidth=2;cx.beginPath();cx.moveTo(fx,fy+5);cx.lineTo(fx+sw,fy-2);cx.stroke();
+    cx.fillStyle=C[i%4];cx.beginPath();cx.arc(fx+sw,fy-4,3.2,0,7);cx.fill();
+    cx.fillStyle='#fff8';cx.beginPath();cx.arc(fx+sw,fy-4,1.1,0,7);cx.fill();
+  }
+}
 // 種類の名前 → 描く関数
-const DRAW={house,tower,fountain,stall,wheel,rack,vat,sign,gate,post};
+const DRAW={house,tower,fountain,stall,wheel,rack,vat,sign,gate,post,bed};
 
 // ===== 人とアイデ =====
 function person(n,isP){
-  const x=n.x*T,y=n.y*T,s=n.small?0.85:1,bob=isP&&moving?Math.abs(Math.sin(P.step*8))*2:Math.sin(time*2+(n.x||0))*0.6;
+  const x=n.x*T,y=n.y*T,s=n.small?0.85:1,bob=isP&&moving?Math.abs(Math.sin(P.step*8))*2:n.walk?Math.abs(Math.sin(time*9))*2:Math.sin(time*2+(n.x||0))*0.6;
   cx.fillStyle='#0003';cx.beginPath();cx.ellipse(x,y,10*s,4,0,0,7);cx.fill();
   cx.save();cx.translate(x,y-bob);cx.scale(s,s);
   if(n.pole){
     cx.strokeStyle='#7d5432';cx.lineWidth=3;cx.beginPath();cx.moveTo(-20,-22);cx.lineTo(20,-22);cx.stroke();
-    for(const sx of[-18,18]){cx.strokeStyle='#4a3a2a';cx.lineWidth=1;cx.beginPath();cx.moveTo(sx,-22);cx.lineTo(sx,-16);cx.stroke();
+    for(const px of[-18,18]){const sx=px+(n.sway||0)*Math.sin(time*6+px*0.03)*8; // sway：提灯のゆれの大きさ（js/boy.js）
+      cx.strokeStyle='#4a3a2a';cx.lineWidth=1;cx.beginPath();cx.moveTo(px,-22);cx.lineTo(sx,-16);cx.stroke();
       cx.fillStyle=phase>0?'#f6d48a':'#f4ecd8';cx.beginPath();cx.ellipse(sx,-10,5,7,0,0,7);cx.fill();
       if(phase>0)GLOW.push([x+sx*s,y-bob-10*s,30,'255,190,110',0.55])}
   }
@@ -153,6 +166,7 @@ function person(n,isP){
   cx.fillStyle=n.hair;cx.beginPath();
   if(f===0)cx.arc(0,-35,10.5,0,7);else cx.arc(0,-36,10.5,Math.PI,0);cx.fill();
   if(f!==0){cx.fillStyle='#3a2a1c';const ex=f===1?4:f===3?-4:0;cx.fillRect(ex-4,-33,2.5,3);cx.fillRect(ex+2,-33,2.5,3)}
+  if(n.hold){drawScroll(11,-13,-1.1);cx.fillStyle=n.hand||'#f3d4b4';cx.beginPath();cx.arc(10,-11,3.2,0,7);cx.fill()} // 巻物をかかえる（js/boy.js）
   if(n.loupe){ // 虫めがねで足元をのぞく
     const lx=Math.sin(time*0.8)*6,ly=2+Math.cos(time*1.1)*2;
     cx.strokeStyle='#7d5432';cx.lineWidth=2;cx.beginPath();cx.moveTo(lx+4,ly-6);cx.lineTo(lx+9,ly-12);cx.stroke();
@@ -284,6 +298,7 @@ function render(dt){
   L.push({y:P.y,f:()=>person(P,1)});
   if(phase===2)L.push({y:AI.z||AI.y,f:drawAide});
   chaseLayers(L);
+  boyLayers(L); // 昼の少年とネリオの場面（js/boy.js）
   L.sort((a,b)=>a.y-b.y);for(const d of L)d.f();
   hints();
   lanterns();

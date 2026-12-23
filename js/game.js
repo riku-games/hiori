@@ -227,6 +227,7 @@ function frame(ts){
     if(!GR.held&&GR.t>0.8){GR.held=1;sfx('grip');burst(AI.x,AI.y+0.4,16,'255,225,170')}
     if(GR.t>2.7){GR.on=0;GR.held=0;AI.arm=0;const d=GR.done;GR.done=null;d&&d()}}
   chaseUpdate(dt); // 夜の追いかけの場面（js/chase.js）
+  walkUpdate(dt); // 町の人が歩く演出（js/boy.js）
   openUpdate(); // 始まりの場面（js/opening.js）
   // 近くの人・物と、画面左上の場所の表示
   near=dlgOpen||openWait()?null:findNear();

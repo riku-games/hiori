@@ -43,6 +43,7 @@ const O=[
  {k:'vat',x:22,y:24,c:'#3d63b8'},{k:'vat',x:23,y:24,c:'#c0453a'},{k:'vat',x:22,y:25,c:'#e2b13c'},{k:'vat',x:23,y:26,c:'#5a9a7a'},
  {k:'sign',x:13,y:7,id:'s1'},{k:'sign',x:21,y:22,id:'s2'},{k:'sign',x:30,y:15,id:'s3'},
  {k:'gate',x:33,y:2,w:2,h:1,id:'gate'},
+ {k:'bed',x:19,y:17,w:2}, // 少年のそばの花壇（js/boy.js の B1 で、ふちに巻物が置かれる）
  {k:'post',x:11,y:22,id:'post'},
 ];
 for(const o of O){o.w=o.w||1;o.h=o.h||1}
@@ -62,7 +63,7 @@ const ND=[
  {id:'granny',name:'おばあさん',x:8.5,y:13.6,body:'#8a5aa8',hair:'#e8e8e8'},
  {id:'kami',name:'紙すき職人',x:10.5,y:24.6,body:'#5a9a7a',hair:'#2a2a2a'},
  {id:'deshi',name:'弟子',x:25.5,y:27.2,body:'#3d63b8',hair:'#a8402a'},
- {id:'nerio',name:'染め物職人',x:20.5,y:25.2,body:'#2d4f8a',hair:'#7a4a2a'},
+ {id:'nerio',name:'染め物職人',x:20.5,y:25.2,body:'#2d4f8a',hair:'#7a4a2a',hand:'#1f3f9a',sleeve:'#5b7fb8'}, // hand 手の色　sleeve 袖の色（js/boy.js）
 ];
 const NN=[
  {id:'lantern',name:'提灯運び',x:27.5,y:12.8,body:'#d9785a',hair:'#5a3a22',pole:1},

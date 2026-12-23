@@ -7,10 +7,11 @@
 // q1：ネリオへの突きつけの1問目が済んだ（2問目が済むと s5 に進む）
 // s2〜s7：台本の段階2〜7が済んだ
 // c：夜の町でアイデを追いかける場面の進み具合（s3 と s4 の間。0 屋台の裏へ、1 噴水へ、2 右の橋へ、3 済んだ。js/chase.js）
+// b2：昼の少年との「よけた手」の場面（B2）が済んだ。s4 とどちらが先でもよく、両方済むとネリオへの突きつけが始まる
 // s8：アイデとの最初のバトルに勝った　ua/ub：次の行き先のお知らせを出した
 // op：始まりの場面の進み具合（0 まだ、1 A1 の途中、2 A1 が済んだ、3 A2 の途中、4 A2 も済んだ。js/opening.js）
 // a3_名前：星のことを聞いた（A3）相手。lantern 提灯運び　kami 紙すき職人　granny おばあさん
-const F0=()=>({op:0,a3_lantern:0,a3_kami:0,a3_granny:0,boy:0,deshi:0,kami:0,s2:0,s3:0,c:0,s4:0,q1:0,s5:0,s6:0,s7:0,s8:0,ua:0,ub:0});
+const F0=()=>({op:0,a3_lantern:0,a3_kami:0,a3_granny:0,boy:0,deshi:0,kami:0,s2:0,s3:0,c:0,s4:0,b2:0,q1:0,s5:0,s6:0,s7:0,s8:0,ua:0,ub:0});
 let F=F0();
 const nerioName=()=>F.deshi?'ネリオ':'染め物職人';
 
@@ -19,6 +20,9 @@ const chk=()=>{
   if(F.boy&&F.deshi&&!F.ua){F.ua=1;setTimeout(()=>showToast('夜の水路を調べてみよう'),300)}
   // s2 と s3 がそろったあとは、追いかけの場面が始まる（お知らせも js/chase.js が出す）
 };
+// 夜のネリオに手がかりを突きつけられるか。おばあさんの手ぬぐい（s4）と、少年の「よけた手」（b2）の両方が要る
+const askReady=()=>F.s4&&F.b2;
+const chkAsk=()=>{if(askReady())setTimeout(()=>showToast('夜、ネリオに会いに行ってみよう'),300)};
 // 少し間を置いてからお知らせを出す。間の途中も自由に動ける。
 // 会話や時間の切りかえと重なったら終わるまで待ち、ok() が成り立たなくなっていたら出さない
 function toastAfter(ms,text,ok){
@@ -77,7 +81,7 @@ function aideBattle(){
 // ===== メモ（次にやること） =====
 // 上から順に見て、最初に当てはまるものを出す。文章は js/story-lines.js の MEMO
 function memoSeq(){
-  const k=F.s8?'s8':F.s7?'s7':F.s6?'s6':F.s5?'s5':F.s4?'s4':
+  const k=F.s8?'s8':F.s7?'s7':F.s6?'s6':F.s5?'s5':F.s4?(F.b2?'s4':'hand'):
     F.s2&&F.s3?(F.c>=3?'granny':F.c===2?'cry':'chase'):
     F.boy&&F.deshi?(F.s2?'star':'post'):
     F.boy?'deshi':
@@ -96,11 +100,12 @@ function talkSeq(id){
   case 'keeper':return day?[KEEPER_D]:[KEEPER_N];
   case 'boy':if(F.s6)return[BOY_END];
     if(F.s5)return[S6,()=>{F.s6=1;placeNPCs();setTimeout(()=>showToast('夜の水路へ行ってみよう'),300)}];
-    if(!F.boy)return[BOY1,()=>{F.boy=1;chk()}];
-    if(F.c>=3)return[BOY_HAND];return[BOY_RE];
+    if(!F.boy)return[BOY1,()=>{boyEnd();F.boy=1;chk()}];
+    if(F.b2)return[B2_RE];
+    if(F.c>=3)return[B2,()=>{boyEnd();F.b2=1;chkAsk()}];return[BOY_RE];
   case 'granny':if(F.s6)return[GRANNY_END];
     if(F.s4)return[S4_RE];
-    if(F.s2&&F.s3&&F.c>=3)return[S4,()=>{F.s4=1;setTimeout(()=>showToast('夜、ネリオに会いに行ってみよう'),300)}];return[GRANNY0];
+    if(F.s2&&F.s3&&F.c>=3)return[S4,()=>{F.s4=1;chkAsk()}];return[GRANNY0];
   case 'kami':if(!day)return[KAMI_N];
     if(F.s6)return[KAMI_END];
     if(!F.kami)return[KAMI1,()=>{F.kami=1}];return[KAMI_RE];
@@ -112,7 +117,7 @@ function talkSeq(id){
     if(!night)return[NERIO_N]; // 夕方は夜のセリフだけで、調査は進まない
     if(F.s6)return[NERIO_N_END];
     if(F.s5)return[S5_RE];
-    if(F.s4)return askSeq(F.q1?1:0); // 手がかりを突きつけて、2問とも合ったら S5
+    if(askReady())return askSeq(F.q1?1:0); // 手がかりを突きつけて、2問とも合ったら S5
     if(F.s2)return[S2_RE];return[NERIO_N];
   }
 }
@@ -131,7 +136,8 @@ function objSeq(o){
 // ===== 演出 =====
 // 台本の「@名前」の行で呼ばれる。終わったら done() を呼ぶと、次のセリフに進む
 // 追いかけの場面の演出（flee・cat_slip など）は js/chase.js で、
-// 始まりの場面の演出（lights・rustle）は js/opening.js で足している
+// 始まりの場面の演出（lights・rustle）は js/opening.js で、
+// 昼の少年とネリオの場面の演出（b1_・b2_ で始まるもの）は js/boy.js で足している
 const FX={
   vanish:done=>{AI.temp=0;burst(AI.x,21,14,'170,210,255');sfx('splash');setTimeout(()=>{F.s3=1;chk();done()},900)},
   towel:done=>{bag.style.display='block';showToast('古い手ぬぐいを手に入れた');setTimeout(done,700)},
